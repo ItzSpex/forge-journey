@@ -21,13 +21,13 @@ jobs:
     env:
       TZ: Asia/Jerusalem
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Test
         run: python3 -m unittest discover -s tests -v
       - name: Build
         run: python3 build.py --out dist
       - if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -43,4 +43,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
