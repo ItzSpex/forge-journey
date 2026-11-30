@@ -2,12 +2,14 @@
 
 name = "Ofek Korotkin"
 role = "Senior DevOps Engineer"
-pitch = "I make builds fast and labs virtual. Bazel remote execution took our builds from 3 hours to 40 minutes."
+pitch = "I build CI that is smarter and covers more: it rebuilds only what changed, tests more of the product, and cut our builds from 3 hours to 40 minutes."
 linkedin = "https://www.linkedin.com/in/ofek-korotkin"
 github = "https://github.com/ItzSpex"
 resume_pdf = "resume.pdf"   # file in content/, published as pdf/resume.<sha256>.pdf
 
 # Hero pipeline: one stage per career step, oldest first. status: done | running
+# parallel = true runs the stage alongside the previous one; note = text for a running stage
+# (defaults to the live Forge status).
 [[stage]]
 name = "Magshimim"
 years = "2016–2020"
@@ -15,10 +17,10 @@ status = "done"
 log = ["3-year national cyber program: C, C++, Python, networking", "graduated"]
 
 [[stage]]
-name = "Matzov school"
+name = "Biss Matzov (Validation)"
 years = "2021–2022"
 status = "done"
-log = ["Biss Matzov training school", "graduated, joined Matzov"]
+log = ["Biss Matzov, validation track", "graduated, joined Matzov"]
 
 [[stage]]
 name = "Test infra"
@@ -30,8 +32,9 @@ log = ["built the primary Python validation framework for embedded networking pr
 
 [[stage]]
 name = "DevOps"
-years = "2024–now"
-status = "done"
+years = "2024–Apr 2027"
+status = "running"
+note = "Senior DevOps Engineer at Matzov until Apr 2027"
 log = ["co-led migration to Bazel with remote execution: 3h → 40m",
        "QEMU hardware emulators on OpenShift",
        "lab allocation API over Quali CloudShell"]
@@ -40,6 +43,7 @@ log = ["co-led migration to Bazel with remote execution: 3h → 40m",
 name = "Forge"
 years = "2026–2027"
 status = "running"
+parallel = true
 log = ["Buildbarn on EKS, all Terraform", "building in public, see below"]
 
 # Bazel migration benchmark widget (minutes)

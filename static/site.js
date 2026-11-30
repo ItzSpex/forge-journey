@@ -11,7 +11,6 @@
     const data = JSON.parse(pipe.querySelector("[data-pipe-json]").textContent);
     const term = pipe.querySelector("[data-term]");
     const stages = [...pipe.querySelectorAll(".stage")];
-    const label = pipe.querySelector("[data-run-label]");
     let run = 0;
 
     const kind = (line) =>
@@ -50,12 +49,11 @@
       const id = ++run;
       term.textContent = "";
       stages.forEach((s) => s.classList.remove("done", "running"));
-      label.textContent = `Run #${data.stages.length} running`;
       await type("$ forge-ci run career.yml", id);
       for (const [i, s] of data.stages.entries()) {
         if (id !== run) return;
         stages[i].classList.add("running");
-        await type(`▸ ${s.name} (${s.years})`, id);
+        await type(`▸ ${s.name} (${s.years})${s.parallel ? "  [parallel]" : ""}`, id);
         for (const line of s.log) {
           await sleep(160);
           await type(`  ${line}`, id);
@@ -66,12 +64,13 @@
           stages[i].classList.replace("running", "done");
           addLine("  ✓ passed");
         } else {
-          addLine(`  ● running: ${data.forge}`);
-          const cursor = document.createElement("span");
-          cursor.className = "cursor";
-          term.append(cursor);
+          addLine(`  ● running: ${s.note}`);
         }
       }
+      if (id !== run) return;
+      const cursor = document.createElement("span");
+      cursor.className = "cursor";
+      term.append(cursor);
     };
 
     pipe.querySelector("[data-rerun]").addEventListener("click", () => {

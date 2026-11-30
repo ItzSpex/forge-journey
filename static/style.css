@@ -133,13 +133,15 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .run-state { display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; }
 .pipe-file { color: var(--muted); }
 .pipe-head .btn { margin-left: auto; padding: .5rem .85rem; font-size: .85rem; }
-.stages { list-style: none; margin: 1rem 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; }
+.stages { list-style: none; margin: 1rem 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: .45rem; }
+.col { position: relative; display: grid; gap: .35rem; align-content: start; }
+.col.par { padding-left: .5rem; border-left: 2px dashed var(--run); }
+.col + .col::before { content: ""; position: absolute; left: -.5rem; top: 1.4rem; width: .45rem; height: 2px; background: var(--line); }
 .stage {
   position: relative; padding: .55rem .6rem .6rem; border-radius: var(--r-s);
   background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--queued);
   font-size: .82rem; line-height: 1.25; transition: border-color .25s, background .25s;
 }
-.stage + .stage::before { content: ""; position: absolute; left: -.5rem; top: 50%; width: .45rem; height: 2px; background: var(--line); }
 .st-name { display: block; font-weight: 700; }
 .st-years { color: var(--muted); font-variant-numeric: tabular-nums; }
 .st-icon { float: right; width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid var(--queued); margin: .05rem 0 0 .3rem; }
@@ -160,8 +162,8 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .term .cursor { display: inline-block; width: .55em; height: 1.05em; vertical-align: text-bottom; background: var(--term-ink); animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (max-width: 40rem) {
-  .stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .stage + .stage::before { display: none; }
+  .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .col + .col::before { display: none; }
 }
 
 /* build race */

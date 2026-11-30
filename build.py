@@ -249,31 +249,44 @@ def forge_status(cur_w: dict | None, today: dt.date, overall: int) -> str:
 
 def render_pipeline(cv: dict, forge_line: str) -> str:
     stages = cv.get("stage", [])
-    chips = "".join(
-        f'<li class="stage {esc(s["status"])}" data-i="{i}">'
+    notes = [s.get("note") or forge_line for s in stages]
+    # Group stages into columns: a `parallel` stage shares the previous stage's column.
+    cols: list[list[int]] = []
+    for i, s in enumerate(stages):
+        if s.get("parallel") and cols:
+            cols[-1].append(i)
+        else:
+            cols.append([i])
+    chip = lambda i: (
+        f'<div class="stage {esc(stages[i]["status"])}" data-i="{i}">'
         f'<span class="st-icon" aria-hidden="true"></span>'
-        f'<span class="st-name">{esc(s["name"])}</span>'
-        f'<span class="st-years">{esc(s["years"])}</span></li>'
-        for i, s in enumerate(stages))
+        f'<span class="st-name">{esc(stages[i]["name"])}</span>'
+        f'<span class="st-years">{esc(stages[i]["years"])}</span></div>')
+    par, one = ' class="col par" aria-label="Running in parallel"', ' class="col"'
+    chips = "".join(
+        f"<li{par if len(c) > 1 else one}>" + "".join(chip(i) for i in c) + "</li>"
+        for c in cols)
     # Static terminal = the finished run; JS replays it when motion is allowed.
     lines = ["$ forge-ci run career.yml"]
-    for s in stages:
-        lines.append(f"▸ {s['name'].lower()} ({s['years']})")
+    for s, note in zip(stages, notes):
+        lines.append(f"▸ {s['name'].lower()} ({s['years']})" + ("  [parallel]" if s.get("parallel") else ""))
         lines += [f"  {x}" for x in s.get("log", [])]
-        lines.append("  ✓ passed" if s["status"] == "done" else f"  ● running: {forge_line}")
+        lines.append("  ✓ passed" if s["status"] == "done" else f"  ● running: {note}")
     term = "\n".join(esc(x) for x in lines)
     data = [{"name": s["name"].lower(), "years": s["years"], "status": s["status"],
-             "log": s.get("log", [])} for s in stages]
+             "parallel": bool(s.get("parallel")), "note": note, "log": s.get("log", [])}
+            for s, note in zip(stages, notes)]
+    running = sum(s["status"] == "running" for s in stages)
     return f"""
 <section class="pipe" aria-label="Career pipeline" data-pipeline>
   <div class="pipe-head">
-    <span class="run-state"><span class="dot" aria-hidden="true"></span><span data-run-label>Run #{len(stages)} running</span></span>
+    <span class="run-state"><span class="dot" aria-hidden="true"></span><span>{running} jobs running</span></span>
     <span class="pipe-file">career.yml on main</span>
     <button type="button" class="btn ghost" data-rerun>Re-run pipeline</button>
   </div>
-  <ol class="stages">{chips}</ol>
+  <ol class="stages" style="--cols:{len(cols)}">{chips}</ol>
   <pre class="term" tabindex="0" aria-label="Pipeline log"><code data-term>{term}</code></pre>
-  <script type="application/json" data-pipe-json>{json_script({"stages": data, "forge": forge_line})}</script>
+  <script type="application/json" data-pipe-json>{json_script({"stages": data})}</script>
 </section>"""
 
 
