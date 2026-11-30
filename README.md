@@ -12,6 +12,8 @@ The site is generated from plain files by a dependency-free Python script and de
 | Plan a new week | `content/roadmap.toml`: add a `[[week]]` block |
 | Write a log entry | `content/log/YYYY-MM-DD-short-slug.md`, first line `# Title` |
 | Link a milestone to an entry | add `log = "YYYY-MM-DD-short-slug"` to the milestone |
+| Update the resume | replace `content/resume.pdf` (published as `pdf/resume.<sha256>.pdf`) |
+| Update the hero pipeline / build race | `content/cv.toml` |
 
 Push to `main` and the site rebuilds. It also rebuilds daily so the "this week" section follows the calendar.
 
@@ -31,8 +33,11 @@ Requires Python 3.11+ (uses `tomllib`). No third-party packages.
 ```
 content/roadmap.toml   roadmap, milestones, weekly tasks, target architecture
 content/log/*.md       build-log entries (small Markdown subset)
+content/cv.toml        hero: career pipeline stages, build-time benchmark
+content/resume.pdf     resume, linked from the nav and hero
 build.py               generator: validates content, renders dist/index.html
 static/style.css       styles (light + dark)
+static/site.js         widget motion (pipeline replay, build race); page works without it
 tests/                 unittest suite
 .github/workflows/     test → build → deploy to GitHub Pages
 ```

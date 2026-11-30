@@ -83,14 +83,50 @@ class EndToEnd(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             index = build.build(Path(d) / "dist", dt.date(2026, 12, 8))
             html = index.read_text()
-            self.assertIn("<h1>Forge</h1>", html)
-            self.assertTrue((Path(d) / "dist" / "style.css").exists())
+            self.assertIn("<h1>Ofek Korotkin</h1>", html)
+            self.assertRegex(html, r'href="pdf/resume\.[0-9a-f]{64}\.pdf"')
+            self.assertIn('id="forge"', html)
+            self.assertIn("data-pipeline", html)
+            self.assertEqual(len(list((Path(d) / "dist" / "pdf").glob("resume.*.pdf"))), 1)
+            for f in ("style.css", "site.js"):
+                self.assertTrue((Path(d) / "dist" / f).exists(), f)
+
+    def test_missing_resume_pdf_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(build.ContentError):
+                build.publish_resume(Path(d) / "nope.pdf", Path(d))
 
     def test_bad_log_name(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "notes.md").write_text("# t\n")
             with self.assertRaises(build.ContentError):
                 build.load_log(Path(d))
+
+
+class CV(unittest.TestCase):
+    def cv(self, **over):
+        cv = {"name": "N", "role": "R", "linkedin": "https://l", "github": "https://g",
+              "stage": [{"name": "A", "years": "1", "status": "running", "log": ["</script><b>"]}],
+              "benchmark": {"before": 180, "after": 40, "label": "x"}}
+        cv.update(over)
+        return cv
+
+    def test_render_with_cv(self):
+        page = build.render(roadmap(), [], dt.date(2026, 12, 8), self.cv())
+        self.assertIn("<h1>N</h1>", page)
+        self.assertIn("3h 00m", page)
+        self.assertNotIn("</script><b>", page)  # JSON + terminal are escaped
+
+    def test_bad_stage_status(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "cv.toml"
+            f.write_text('name="n"\nrole="r"\nlinkedin="l"\ngithub="g"\n'
+                         '[[stage]]\nname="a"\nyears="1"\nstatus="nope"\n')
+            with self.assertRaises(build.ContentError):
+                build.load_cv(f)
+
+    def test_missing_cv_is_forge_only(self):
+        self.assertIsNone(build.load_cv(Path("/nonexistent/cv.toml")))
 
 
 if __name__ == "__main__":

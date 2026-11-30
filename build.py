@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import html
+import json
 import os
 import re
 import shutil
@@ -64,6 +66,32 @@ def validate(data: dict) -> None:
             raise ContentError(
                 f"{where}: '{item['title']}' has status {item.get('status')!r}, "
                 f"expected one of {STATUSES}")
+
+
+def load_cv(path: Path) -> dict | None:
+    """Optional home-page CV. Missing file means a Forge-only site."""
+    if not path.exists():
+        return None
+    with path.open("rb") as f:
+        cv = tomllib.load(f)
+    for key in ("name", "role", "linkedin", "github"):
+        if key not in cv:
+            raise ContentError(f"cv: missing '{key}'")
+    for s in cv.get("stage", []):
+        if s.get("status") not in ("done", "running"):
+            raise ContentError(f"cv stage {s.get('name')!r}: status must be 'done' or 'running'")
+    return cv
+
+
+def publish_resume(src: Path, out: Path) -> str:
+    """Copy the resume PDF under a content-hashed name, so a new version never hits a stale cache."""
+    if not src.is_file():
+        raise ContentError(f"cv: resume_pdf {src.name!r} not found in content/")
+    digest = hashlib.sha256(src.read_bytes()).hexdigest()
+    rel = f"pdf/resume.{digest}.pdf"
+    (out / "pdf").mkdir(exist_ok=True)
+    shutil.copy(src, out / rel)
+    return rel
 
 
 def load_log(log_dir: Path) -> list[LogEntry]:
@@ -194,7 +222,101 @@ def bar(p: int, label: str) -> str:
             f'aria-valuemin="0" aria-valuemax="100"><span style="width:{p}%"></span></div>')
 
 
-def render(data: dict, entries: list[LogEntry], today: dt.date) -> str:
+def fmt_minutes(m: int) -> str:
+    h, mm = divmod(int(m), 60)
+    return f"{h}h {mm:02d}m" if h else f"{mm}m"
+
+
+def json_script(obj) -> str:
+    """JSON safe to embed in <script type=application/json>."""
+    return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+
+
+# -- home-page widgets (only when content/cv.toml exists)
+
+def forge_status(cur_w: dict | None, today: dt.date, overall: int) -> str:
+    """Plain-text one-liner (caller escapes)."""
+    done = f"{overall}% of milestones done"
+    if not cur_w:
+        return done
+    week = cur_w["title"].split("—")[0].strip()
+    if cur_w["start"] <= today <= cur_w["end"]:
+        return f"{week} in progress, {done}"
+    if cur_w["start"] > today:
+        return f"{week} starts {fmt_date(cur_w['start'])}, {done}"
+    return done
+
+
+def render_pipeline(cv: dict, forge_line: str) -> str:
+    stages = cv.get("stage", [])
+    chips = "".join(
+        f'<li class="stage {esc(s["status"])}" data-i="{i}">'
+        f'<span class="st-icon" aria-hidden="true"></span>'
+        f'<span class="st-name">{esc(s["name"])}</span>'
+        f'<span class="st-years">{esc(s["years"])}</span></li>'
+        for i, s in enumerate(stages))
+    # Static terminal = the finished run; JS replays it when motion is allowed.
+    lines = ["$ forge-ci run career.yml"]
+    for s in stages:
+        lines.append(f"▸ {s['name'].lower()} ({s['years']})")
+        lines += [f"  {x}" for x in s.get("log", [])]
+        lines.append("  ✓ passed" if s["status"] == "done" else f"  ● running: {forge_line}")
+    term = "\n".join(esc(x) for x in lines)
+    data = [{"name": s["name"].lower(), "years": s["years"], "status": s["status"],
+             "log": s.get("log", [])} for s in stages]
+    return f"""
+<section class="pipe" aria-label="Career pipeline" data-pipeline>
+  <div class="pipe-head">
+    <span class="run-state"><span class="dot" aria-hidden="true"></span><span data-run-label>Run #{len(stages)} running</span></span>
+    <span class="pipe-file">career.yml on main</span>
+    <button type="button" class="btn ghost" data-rerun>Re-run pipeline</button>
+  </div>
+  <ol class="stages">{chips}</ol>
+  <pre class="term" tabindex="0" aria-label="Pipeline log"><code data-term>{term}</code></pre>
+  <script type="application/json" data-pipe-json>{json_script({"stages": data, "forge": forge_line})}</script>
+</section>"""
+
+
+def render_bench(b: dict) -> str:
+    before, after = int(b["before"]), int(b["after"])
+    saved = round(100 * (before - after) / before)
+    return f"""
+<section class="bench" id="bench" aria-labelledby="bench-h" data-bench data-before="{before}" data-after="{after}">
+  <div class="bench-copy">
+    <h2 id="bench-h">{fmt_minutes(before)} to {fmt_minutes(after)}</h2>
+    <p>{esc(b.get('label', ''))}, before and after the Bazel migration with remote execution. That is {saved}% of every engineer's wait, gone.</p>
+    <button type="button" class="btn" data-race>Race the two builds</button>
+    <p class="hint">One second here is 30 minutes of real build time.</p>
+  </div>
+  <div class="race">
+    <div class="lane before">
+      <span class="lane-name">Internal build system</span>
+      <div class="track"><span class="fill" style="width:100%"></span></div>
+      <span class="clock" data-clock="before">{fmt_minutes(before)}</span>
+    </div>
+    <div class="lane after">
+      <span class="lane-name">Bazel + remote execution</span>
+      <div class="track"><span class="fill" style="width:{round(100 * after / before)}%"></span></div>
+      <span class="clock" data-clock="after">{fmt_minutes(after)}</span>
+    </div>
+  </div>
+</section>"""
+
+
+def render_pods(months: list[dict]) -> str:
+    pods = []
+    for m in months:
+        for x in m.get("milestones", []):
+            label = f"{m['name']}: {x['title']} ({STATUS_LABEL[x['status']]})"
+            pods.append(f'<li class="pod {x["status"]}" title="{esc(label)}"><span class="sr">{esc(label)}</span></li>')
+    return f"""
+<div class="pods-wrap">
+  <ul class="pods" aria-label="Milestones as pods">{''.join(pods)}</ul>
+  <p class="pods-key"><span class="pod done" aria-hidden="true"></span>Done <span class="pod doing" aria-hidden="true"></span>In progress <span class="pod todo" aria-hidden="true"></span>Planned. Each square is one milestone, Dec to Mar.</p>
+</div>"""
+
+
+def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None = None) -> str:
     site, months, weeks = data["site"], data["month"], data.get("week", [])
     all_ms = [x for m in months for x in m.get("milestones", [])]
     overall = pct(all_ms)
@@ -204,12 +326,6 @@ def render(data: dict, entries: list[LogEntry], today: dt.date) -> str:
         upcoming = [w for w in weeks if w["start"] > today]
         cur_w = min(upcoming, key=lambda w: w["start"]) if upcoming else (weeks[-1] if weeks else None)
 
-    links = []
-    if site.get("repo_url"):
-        links.append(f'<a href="{esc(site["repo_url"])}" rel="noopener">Source</a>')
-    if site.get("contact_url"):
-        links.append(f'<a href="{esc(site["contact_url"])}" rel="noopener">Contact</a>')
-
     # -- now
     if cur_w:
         when = "This week" if cur_w["start"] <= today <= cur_w["end"] else (
@@ -217,7 +333,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date) -> str:
         tasks = cur_w.get("tasks", [])
         now_html = f"""
 <section class="card now" aria-labelledby="now-h">
-  <div class="card-head"><h2 id="now-h"><span class="eyebrow">{when} · {fmt_date(cur_w['start'])} – {fmt_date(cur_w['end'])}</span>{esc(cur_w['title'])}</h2>
+  <div class="card-head"><h3 id="now-h"><span class="when">{when}, {fmt_date(cur_w['start'])} to {fmt_date(cur_w['end'])}</span>{esc(cur_w['title'])}</h3>
   <span class="num">{pct(tasks)}%</span></div>
   {bar(pct(tasks), 'Week progress')}
   <ul class="items">{''.join(item_li(t) for t in tasks)}</ul>
@@ -225,78 +341,122 @@ def render(data: dict, entries: list[LogEntry], today: dt.date) -> str:
     else:
         now_html = ""
 
-    # -- roadmap
+    # -- roadmap: months run in order, so they render as numbered pipeline stages
     month_cards = []
-    for m in months:
+    for n, m in enumerate(months, 1):
         ms = m.get("milestones", [])
         state = "current" if m is cur_m else ("past" if m["end"] < today else "future")
         month_cards.append(f"""
 <article class="month {state}" id="{esc(m['id'])}">
-  <header><h3>{esc(m['name'])}{' <span class="tag">now</span>' if m is cur_m else ''}</h3><span class="num">{pct(ms)}%</span></header>
+  <header><span class="step">{n}</span><h4>{esc(m['name'])}{' <span class="tag">now</span>' if m is cur_m else ''}</h4><span class="num">{pct(ms)}%</span></header>
   <p class="focus">{esc(m['focus'])}</p>
   {bar(pct(ms), m['name'] + ' progress')}
   <ul class="items">{''.join(item_li(x) for x in ms)}</ul>
 </article>""")
 
-    # -- stack
     stack_html = "".join(
-        f'<div class="stack-area"><h3>{esc(s["area"])}</h3><ul>'
+        f'<div class="stack-area"><h4>{esc(s["area"])}</h4><ul>'
         + "".join(f"<li>{esc(i)}</li>" for i in s["items"]) + "</ul></div>"
         for s in data.get("stack", []))
 
-    # -- log
     log_html = "".join(f"""
 <article class="entry" id="{esc(e.slug)}">
   <time datetime="{e.date.isoformat()}">{fmt_date(e.date)}</time>
-  <h3><a href="#{esc(e.slug)}">{esc(e.title)}</a></h3>
+  <h4><a href="#{esc(e.slug)}">{esc(e.title)}</a></h4>
   <div class="prose">{markdown(e.body_md)}</div>
 </article>""" for e in entries) or '<p class="muted">No entries yet.</p>'
 
     summary = " ".join(data.get("project", {}).get("summary", "").split())
     built = os.environ.get("GITHUB_SHA", "")[:7]
-    built_txt = f"Built {fmt_date(today)}" + (f" · <code>{esc(built)}</code>" if built else "")
+    built_txt = f"Built {fmt_date(today)}" + (f" from <code>{esc(built)}</code>" if built else "")
+    forge_line = forge_status(cur_w, today, overall)
+
+    if cv:
+        name, role = cv["name"], cv["role"]
+        title = f"{name}, {role}"
+        description = cv.get("pitch", "")
+        resume = cv.get("resume_href")
+        resume_btn = f'<a class="btn" href="{esc(resume)}">Resume (PDF)</a>' if resume else ""
+        hero = f"""
+<header class="hero">
+  <div class="hero-copy">
+    <h1>{esc(name)}</h1>
+    <p class="role">{esc(role)}</p>
+    <p class="pitch">{esc(cv.get('pitch', ''))}</p>
+    <p class="cta">{resume_btn}<a class="btn ghost" href="#forge">See Forge, in progress</a></p>
+    <p class="elsewhere"><a href="{esc(cv['linkedin'])}" rel="noopener">LinkedIn</a><a href="{esc(cv['github'])}" rel="noopener">GitHub</a></p>
+  </div>
+  {render_pipeline(cv, forge_line)}
+</header>"""
+        body_top = render_bench(cv["benchmark"]) if cv.get("benchmark") else ""
+        nav_links = '<a href="#forge">Forge</a><a href="#log">Build log</a>' + (
+            f'<a href="{esc(resume)}">Resume</a>' if resume else "")
+        brand = esc(name)
+    else:
+        title = f"{site['title']} build log"
+        description = site["tagline"]
+        hero = f'<header class="hero plain"><h1>{esc(site["title"])}</h1><p class="pitch">{esc(site["tagline"])}</p></header>'
+        body_top = ""
+        nav_links = '<a href="#forge">Roadmap</a><a href="#log">Build log</a>'
+        brand = esc(site["title"])
+
+    repo = (f'<a href="{esc(site["repo_url"])}" rel="noopener">Source on GitHub</a>'
+            if site.get("repo_url") else "")
 
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(site['title'])} · build log</title>
-<meta name="description" content="{esc(site['tagline'])}">
-<meta property="og:title" content="{esc(site['title'])} · build log">
-<meta property="og:description" content="{esc(site['tagline'])}">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(description)}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(description)}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23d9480f'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23d9480f'/%3E%3Cpath d='M4 11h8M6 8h4' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<script src="site.js" defer></script>
 </head>
 <body>
-<div class="wrap">
-<header class="top">
-  <p class="eyebrow">{esc(site.get('author', ''))} · platform engineering build log</p>
-  <h1>{esc(site['title'])}</h1>
-  <p class="tagline">{esc(site['tagline'])}</p>
-  <div class="overall">
-    <div class="overall-num"><span class="num big">{overall}%</span><span class="muted">{done_n} of {len(all_ms)} milestones done</span></div>
-    {bar(overall, 'Overall progress')}
+<a class="skip" href="#main">Skip to content</a>
+<nav class="topbar" aria-label="Sections">
+  <a class="brand" href="#top">{brand}</a>
+  <span class="links">{nav_links}</span>
+  <a class="status" href="#forge"><span class="dot" aria-hidden="true"></span>Forge: {esc(forge_line)}</a>
+</nav>
+<div class="wrap" id="top">
+{hero}
+<main id="main">
+{body_top}
+<section id="forge" class="forge" aria-labelledby="forge-h">
+  <div class="forge-head">
+    <div>
+      <h2 id="forge-h">Forge</h2>
+      <p class="lede">{esc(site['tagline'])}</p>
+      <p>{esc(summary)}</p>
+      <p>{repo}</p>
+    </div>
+    <div class="gauge">
+      <span class="num big">{overall}%</span>
+      <span class="muted">{done_n} of {len(all_ms)} milestones done</span>
+      {bar(overall, 'Overall progress')}
+      {render_pods(months)}
+    </div>
   </div>
-  <nav aria-label="Sections"><a href="#roadmap">Roadmap</a><a href="#stack">Architecture</a><a href="#log">Log</a>{''.join(links)}</nav>
-</header>
-<main>
-{now_html}
-<section id="roadmap" aria-labelledby="roadmap-h">
-  <h2 id="roadmap-h">Roadmap</h2>
+  {now_html}
+  <h3 class="sub" id="roadmap">Roadmap</h3>
   <div class="months">{''.join(month_cards)}</div>
-</section>
-<section id="stack" aria-labelledby="stack-h">
-  <h2 id="stack-h">Target architecture</h2>
-  <p class="lede">{esc(summary)}</p>
+  <h3 class="sub" id="stack">Target architecture</h3>
   <div class="stack">{stack_html}</div>
 </section>
-<section id="log" aria-labelledby="log-h">
+<section id="log" class="log" aria-labelledby="log-h">
   <h2 id="log-h">Build log</h2>
   {log_html}
 </section>
 </main>
-<footer>{built_txt} · generated from <code>roadmap.toml</code> by a small Python script</footer>
+<footer>{built_txt}. Generated from plain TOML and Markdown by <code>build.py</code>. {repo}</footer>
 </div>
 </body>
 </html>
@@ -309,11 +469,16 @@ def build(out: Path, today: dt.date, content: Path = ROOT / "content") -> Path:
     data = load_roadmap(content / "roadmap.toml")
     entries = load_log(content / "log")
     check_log_refs(data, entries)
+    cv = load_cv(content / "cv.toml")
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    (out / "index.html").write_text(render(data, entries, today), encoding="utf-8")
-    shutil.copy(ROOT / "static" / "style.css", out / "style.css")
+    if cv and cv.get("resume_pdf"):
+        cv["resume_href"] = publish_resume(content / cv["resume_pdf"], out)
+    (out / "index.html").write_text(render(data, entries, today, cv), encoding="utf-8")
+    for f in (ROOT / "static").iterdir():
+        if f.is_file():
+            shutil.copy(f, out / f.name)
     return out / "index.html"
 
 

@@ -1,0 +1,49 @@
+# Home page hero + widgets. The full resume is content/resume.pdf, linked as-is.
+
+name = "Ofek Korotkin"
+role = "Senior DevOps Engineer"
+pitch = "I make builds fast and labs virtual. Bazel remote execution took our builds from 3 hours to 40 minutes."
+linkedin = "https://www.linkedin.com/in/ofek-korotkin"
+github = "https://github.com/ItzSpex"
+resume_pdf = "resume.pdf"   # file in content/, published as pdf/resume.<sha256>.pdf
+
+# Hero pipeline: one stage per career step, oldest first. status: done | running
+[[stage]]
+name = "Magshimim"
+years = "2016–2020"
+status = "done"
+log = ["3-year national cyber program: C, C++, Python, networking", "graduated"]
+
+[[stage]]
+name = "Matzov school"
+years = "2021–2022"
+status = "done"
+log = ["Biss Matzov training school", "graduated, joined Matzov"]
+
+[[stage]]
+name = "Test infra"
+years = "2022–2024"
+status = "done"
+log = ["built the primary Python validation framework for embedded networking products",
+       "Dockerized test environments wired into Jenkins CI",
+       "ran a 6-month onboarding program for new engineers"]
+
+[[stage]]
+name = "DevOps"
+years = "2024–now"
+status = "done"
+log = ["co-led migration to Bazel with remote execution: 3h → 40m",
+       "QEMU hardware emulators on OpenShift",
+       "lab allocation API over Quali CloudShell"]
+
+[[stage]]
+name = "Forge"
+years = "2026–2027"
+status = "running"
+log = ["Buildbarn on EKS, all Terraform", "building in public, see below"]
+
+# Bazel migration benchmark widget (minutes)
+[benchmark]
+before = 180
+after = 40
+label = "Full build of the embedded networking codebase"
