@@ -1,0 +1,115 @@
+# Single source of truth for the site.
+# status: "todo" | "doing" | "done"   (optional: link = "https://..." , log = "<log-file-slug>")
+
+[site]
+title = "Forge"
+tagline = "Building an elastic Bazel remote-execution farm on AWS EKS, in public, Dec 2026 – Mar 2027."
+author = "Ofek"
+repo_url = "https://github.com/ItzSpex/forge-journey"
+contact_url = ""       # e.g. LinkedIn profile URL; leave empty to hide
+
+[project]
+summary = """
+Forge is a self-scaling build farm for Bazel: Buildbarn on EKS, S3-backed CAS, Spot workers that \
+scale on queue depth, all provisioned with Terraform and delivered through GitHub Actions (OIDC) \
+and ArgoCD. The headline result is a benchmark of a public Bazel repository with and without the \
+farm, plus a cost-per-build dashboard.
+"""
+
+[[stack]]
+area = "Network & cluster"
+items = ["Terraform modules: VPC (private subnets, single NAT)", "EKS + managed node groups", "Spot workers via Karpenter", "IRSA", "S3 remote state with native locking"]
+
+[[stack]]
+area = "Build farm"
+items = ["Buildbarn on EKS", "S3-backed storage", "Workers scale on queue depth", "Images built with Bazel + rules_oci → ECR"]
+
+[[stack]]
+area = "Delivery"
+items = ["GitHub Actions with OIDC (no static keys)", "terraform plan on every PR", "ArgoCD ApplicationSets: preview env per PR"]
+
+[[stack]]
+area = "Security"
+items = ["cosign image signing", "Kyverno policies", "External Secrets + AWS Secrets Manager", "Least-privilege IAM"]
+
+[[stack]]
+area = "Reliability"
+items = ["Prometheus, Grafana, Alertmanager", "Two SLOs with burn-rate alerts", "Load test", "Spot-interruption chaos drill + postmortem"]
+
+[[stack]]
+area = "AI-assisted ops"
+items = ["Read-only MCP server over Prometheus and kubectl for alert triage and postmortem drafts"]
+
+# ---------------------------------------------------------------- months
+
+[[month]]
+id = "dec"
+name = "December"
+start = 2026-12-01
+end = 2026-12-31
+focus = "AWS core, Terraform, AI-assisted workflow"
+milestones = [
+  { title = "Claude Code workstation set up (plugins, token budget, hooks)", status = "done", log = "2026-11-30-workstation-setup" },
+  { title = "Remote state in S3 with locking", status = "todo" },
+  { title = "VPC module via Terraform", status = "todo" },
+  { title = "EKS cluster via Terraform", status = "todo" },
+  { title = "Billing alarms live", status = "todo" },
+]
+
+[[month]]
+id = "jan"
+name = "January"
+start = 2027-01-01
+end = 2027-01-31
+focus = "Kubernetes on EKS, GitOps, observability"
+milestones = [
+  { title = "ArgoCD managing 2–3 apps", status = "todo" },
+  { title = "ALB ingress + IRSA", status = "todo" },
+  { title = "Prometheus + Grafana", status = "todo" },
+  { title = "Read-only MCP server for cluster triage", status = "todo" },
+  { title = "HashiCorp Terraform Associate (004)", status = "todo" },
+]
+
+[[month]]
+id = "feb"
+name = "February"
+start = 2027-02-01
+end = 2027-02-28
+focus = "SRE, supply-chain security, cloud-native CI"
+milestones = [
+  { title = "GitHub Actions with OIDC to AWS", status = "todo" },
+  { title = "terraform plan on PR", status = "todo" },
+  { title = "Image scanning and cosign signing", status = "todo" },
+  { title = "Two SLOs with burn-rate alerts", status = "todo" },
+  { title = "Load test", status = "todo" },
+  { title = "Spot-interruption drill + written postmortem", status = "todo" },
+  { title = "This site moved to S3 + CloudFront, deployed by Terraform + OIDC", status = "todo" },
+]
+
+[[month]]
+id = "mar"
+name = "March"
+start = 2027-03-01
+end = 2027-03-31
+focus = "Benchmark, polish, write-ups"
+milestones = [
+  { title = "Benchmark: public Bazel repo with vs. without the farm", status = "todo" },
+  { title = "Cost-per-build dashboard", status = "todo" },
+  { title = "Architecture diagram + polished README", status = "todo" },
+]
+
+# ---------------------------------------------------------------- weeks
+# Add a [[week]] block as each week is planned.
+
+[[week]]
+id = "w1"
+title = "Week 1 — AWS foundations & Terraform core"
+start = 2026-12-07
+end = 2026-12-11
+tasks = [
+  { day = "Mon", title = "AWS account hardening: root MFA, budget alarms, non-root admin; toolchain in WSL2", status = "todo" },
+  { day = "Tue", title = "Terraform core: init / plan / apply / destroy, variables, outputs, state", status = "todo" },
+  { day = "Wed", title = "Bootstrap stack for remote state, migrate state, understand locking", status = "todo" },
+  { day = "Thu", title = "Guardrails: deny rules for apply/destroy, post-edit fmt + tflint hook", status = "todo" },
+  { day = "Fri", title = "VPC module: 2 AZs, public/private subnets, one NAT, S3 gateway endpoint; checkov; apply → inspect → destroy", status = "todo" },
+]

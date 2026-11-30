@@ -1,0 +1,38 @@
+# Forge build log
+
+Public progress site for **Forge**, an elastic Bazel remote-execution farm on AWS EKS built with Terraform.
+
+The site is generated from plain files by a dependency-free Python script and deployed to GitHub Pages by GitHub Actions. In February it moves to S3 + CloudFront, provisioned with Terraform and deployed via GitHub OIDC (no static keys), as part of the Forge project itself.
+
+## Updating progress
+
+| To… | Edit |
+| --- | --- |
+| Tick a task / milestone | `content/roadmap.toml`: set `status` to `todo`, `doing` or `done` |
+| Plan a new week | `content/roadmap.toml`: add a `[[week]]` block |
+| Write a log entry | `content/log/YYYY-MM-DD-short-slug.md`, first line `# Title` |
+| Link a milestone to an entry | add `log = "YYYY-MM-DD-short-slug"` to the milestone |
+
+Push to `main` and the site rebuilds. It also rebuilds daily so the "this week" section follows the calendar.
+
+## Local preview
+
+```bash
+python3 build.py                      # writes dist/
+python3 build.py --today 2026-12-08   # preview as of a given date
+python3 -m http.server -d dist 8000   # open http://localhost:8000
+python3 -m unittest discover -s tests # tests
+```
+
+Requires Python 3.11+ (uses `tomllib`). No third-party packages.
+
+## Layout
+
+```
+content/roadmap.toml   roadmap, milestones, weekly tasks, target architecture
+content/log/*.md       build-log entries (small Markdown subset)
+build.py               generator: validates content, renders dist/index.html
+static/style.css       styles (light + dark)
+tests/                 unittest suite
+.github/workflows/     test → build → deploy to GitHub Pages
+```
