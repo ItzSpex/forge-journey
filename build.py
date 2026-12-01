@@ -406,8 +406,8 @@ def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
     """Forge logo as a progress meter: a cold steel anvil turns molten from the base up.
 
     Two aligned paintings each for the anvil and the FORGE wordmark (static/*-cold.webp, *-hot.webp, transparent);
-    the hot one is clipped from the top so it rises with
-    progress (--b/--s: where the artwork's bottom and height sit, in % of the image). Phases stack bottom-up (base first, horn last).
+    the hot one is revealed through a
+    soft-edged mask that rises with progress. Phases stack bottom-up (base first, horn last).
     Hovering a phase heats the anvil to the end of that phase; in the last phase flames and embers rise."""
     n = len(phases) or 1
     forging = bool(phases) and (cur_p is None or cur_p is phases[-1])
@@ -428,15 +428,18 @@ def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
   <div class="forge-stage">
     <svg class="anvil" viewBox="0 -110 1024 1300" role="img" aria-label="Forge is {overall}% forged">
       <defs>
+        <linearGradient id="edge" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".92" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <mask id="heat" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect class="level" x="0" y="160" width="1024" height="720" fill="url(#edge)" style="--p:{overall / 100:.3f}"/></mask>
+        <mask id="heat-word" maskUnits="userSpaceOnUse" x="0" y="880" width="1024" height="320"><rect class="level" x="0" y="940" width="1024" height="215" fill="url(#edge)" style="--p:{overall / 100:.3f}"/></mask>
         <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         <filter id="soft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="22"/></filter>
       </defs>
       <ellipse class="ground" cx="560" cy="880" rx="400" ry="26" filter="url(#soft)"/>
       <image href="anvil-cold.webp" x="0" y="0" width="1024" height="1024"/>
-      <image class="hot" href="anvil-hot.webp" x="0" y="0" width="1024" height="1024" style="--b:85;--s:70"/>
+      <image class="hot" href="anvil-hot.webp" x="0" y="0" width="1024" height="1024" mask="url(#heat)"/>
       <g class="fire" aria-hidden="true"><image class="blaze" href="fire.webp" x="420" y="-118" width="440" height="440"/>{embers}</g>
       <image href="forge-word-cold.webp" x="62" y="880" width="900" height="300"/>
-      <image class="hot" href="forge-word-hot.webp" x="62" y="880" width="900" height="300" style="--b:84;--s:61"/>
+      <image class="hot" href="forge-word-hot.webp" x="62" y="880" width="900" height="300" mask="url(#heat-word)"/>
     </svg>
   </div>
   <div class="meter-copy">

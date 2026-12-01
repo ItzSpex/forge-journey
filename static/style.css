@@ -213,7 +213,7 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .forge-stage { justify-self: center; width: 100%; max-width: 34rem; }
 .anvil { display: block; width: 100%; height: auto; overflow: visible; }
 .anvil .ground { fill: #ff6a1a; opacity: calc(.05 + .35 * var(--fill, var(--p))); transition: opacity 1.2s; }
-.anvil .hot { clip-path: inset(calc((var(--b) - var(--fill, var(--p)) * var(--s)) * 1%) 0 0 0); transition: clip-path 1.3s cubic-bezier(.2,.8,.2,1); }
+.anvil .level { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--fill, var(--p))); transition: transform 1.3s cubic-bezier(.2,.8,.2,1); }
 .fire { opacity: 0; transition: opacity .5s; }
 .meter.forging .fire { opacity: 1; }
 .ember { fill: #ffd43b; opacity: 0; }

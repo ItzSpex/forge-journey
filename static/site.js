@@ -215,7 +215,11 @@
   // ---------------------------------------------------------------- forge meter
   const meter = document.querySelector("[data-meter]");
   if (meter) {
-    const hot = [...meter.querySelectorAll(".hot")];
+    const levels_ = [...meter.querySelectorAll(".level")];
+    // The mask shapes live in <defs>, which Chrome does not restyle when an inherited custom
+    // property changes on an ancestor, so the level is set on them directly as well.
+    const setFill = (v) => [meter, ...levels_].forEach((el) =>
+      v == null ? el.style.removeProperty("--fill") : el.style.setProperty("--fill", v));
     const forgingNow = meter.classList.contains("forging");
     const levels = {};
     meter.querySelectorAll(".meter-phases li").forEach((li) => {
@@ -223,12 +227,12 @@
     });
     if (!calm && "IntersectionObserver" in window) {
       // Start empty; pour the metal up to the real level when the anvil scrolls into view.
-      hot.forEach((h) => { h.style.transition = "none"; });
-      meter.style.setProperty("--fill", "0");
+      levels_.forEach((l) => { l.style.transition = "none"; });
+      setFill("0");
       const io = new IntersectionObserver((es) => {
         if (!es.some((e) => e.isIntersecting)) return;
         io.disconnect();
-        requestAnimationFrame(() => { hot.forEach((h) => { h.style.transition = ""; }); light(hovered); });
+        requestAnimationFrame(() => { levels_.forEach((l) => { l.style.transition = ""; }); light(hovered); });
       }, { threshold: .4 });
       io.observe(meter);
     }
@@ -237,8 +241,8 @@
     const light = (id) => {
       hovered = id;
       const l = id && levels[id];
-      // Hovering a phase pours the metal to the end of that phase; the last phase starts the hammer.
-      if (l) meter.style.setProperty("--fill", l.level); else meter.style.removeProperty("--fill");
+      // Hovering a phase pours the metal to the end of that phase; the last phase lights the fire.
+      setFill(l ? l.level : null);
       meter.classList.toggle("forging", forgingNow || !!(l && l.last));
       links.forEach((el) => el.classList.toggle("on", el.dataset.phase === id));
     };
