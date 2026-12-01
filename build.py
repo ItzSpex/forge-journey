@@ -382,6 +382,20 @@ def render_compare(cmp: dict) -> str:
 </section>"""
 
 
+def render_learning(items: list[dict]) -> str:
+    if not items:
+        return ""
+    tiles = "".join(
+        f'<li class="tech" style="--brand:{esc(x.get("color") or "var(--ink)")}" tabindex="0">'
+        f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{esc(x.get("_path", ""))}"/></svg>'
+        f'<span class="tech-name">{esc(x["name"])}</span>'
+        f'<span class="tech-what">{esc(x["what"])}</span></li>'
+        for x in items)
+    return f"""
+      <h3 class="learn-h">What I'm learning</h3>
+      <ul class="techs">{tiles}</ul>"""
+
+
 def render_pods(months: list[dict]) -> str:
     pods = []
     for m in months:
@@ -517,6 +531,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
     <div>
       <h2 id="forge-h">Forge</h2>
       <p class="lede">{esc(site['tagline'])}</p>
+      {render_learning(data.get("learning", []))}
       <p>{esc(summary)}</p>
       <p>{repo}</p>
     </div>
@@ -552,6 +567,11 @@ def build(out: Path, today: dt.date, content: Path = ROOT / "content") -> Path:
     entries = load_log(content / "log")
     check_log_refs(data, entries)
     cv = load_cv(content / "cv.toml")
+    for x in data.get("learning", []):
+        icon = content / "icons" / f"{x['icon']}.path"
+        if not icon.is_file():
+            raise ContentError(f"learning {x['name']!r}: missing icon {icon.name}")
+        x["_path"] = icon.read_text().strip()
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)

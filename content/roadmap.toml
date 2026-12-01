@@ -113,3 +113,61 @@ tasks = [
   { day = "Thu", title = "Guardrails: deny rules for apply/destroy, post-edit fmt + tflint hook", status = "todo" },
   { day = "Fri", title = "VPC module: 2 AZs, public/private subnets, one NAT, S3 gateway endpoint; checkov; apply → inspect → destroy", status = "todo" },
 ]
+
+# ---------------------------------------------------------------- learning
+# Technologies this project teaches. icon = file in content/icons/<icon>.path
+# (Simple Icons, CC0), color = brand colour shown on hover.
+
+[[learning]]
+name = "AWS"
+icon = "amazonwebservices"
+color = "#FF9900"
+what = "EKS, IAM, VPC, S3, ECR"
+
+[[learning]]
+name = "Terraform"
+icon = "terraform"
+color = "#844FBA"
+what = "Modules, remote state, plan on every PR"
+
+[[learning]]
+name = "Kubernetes"
+icon = "kubernetes"
+color = "#326CE5"
+what = "EKS, Karpenter Spot autoscaling, IRSA"
+
+[[learning]]
+name = "Bazel"
+icon = "bazel"
+color = "#43A047"
+what = "Remote execution on Buildbarn, rules_oci"
+
+[[learning]]
+name = "Argo CD"
+icon = "argo"
+color = "#EF7B4D"
+what = "GitOps, a preview environment per PR"
+
+[[learning]]
+name = "GitHub Actions"
+icon = "githubactions"
+color = "#2088FF"
+what = "OIDC to AWS, no static keys"
+
+[[learning]]
+name = "Prometheus"
+icon = "prometheus"
+color = "#E6522C"
+what = "SLOs and burn-rate alerts"
+
+[[learning]]
+name = "Grafana"
+icon = "grafana"
+color = "#F46800"
+what = "Cost-per-build dashboard"
+
+[[learning]]
+name = "MCP"
+icon = "modelcontextprotocol"
+color = ""
+what = "Read-only server for AI-assisted cluster triage"

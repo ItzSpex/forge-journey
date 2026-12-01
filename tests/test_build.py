@@ -130,6 +130,12 @@ class CV(unittest.TestCase):
         self.assertIn('data-count="old">4<', html)
         self.assertIn('data-count="new">2<', html)
 
+    def test_learning_tiles(self):
+        html = build.render_learning([{"name": "AWS", "what": "EKS", "color": "#FF9900", "_path": "M0 0h1"}])
+        self.assertIn("--brand:#FF9900", html)
+        self.assertIn('<path d="M0 0h1"/>', html)
+        self.assertEqual(build.render_learning([]), "")
+
     def test_bad_stage_status(self):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "cv.toml"
