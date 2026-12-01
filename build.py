@@ -402,58 +402,43 @@ def current_phase(phases: list[dict]) -> dict | None:
     return None
 
 
-def render_course(phases: list[dict]) -> str:
-    """Roadmap as a climb: milestones are holes along a hill's ridge, a red flag marks the first one not done."""
-    import math
-    W, H = 1100, 260
+ANVIL = ("M60 20H220V60H172V92Q172 108 200 118V132H56V118Q84 108 84 92V60H70"
+         "Q30 58 6 26Q30 30 60 20Z")
+
+
+def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
+    """Forge logo as a progress meter: molten metal rises inside an anvil to the overall progress.
+
+    Phases stack bottom-up (base first, horn last); hovering one glows its slice of the anvil."""
+    top, bottom = 20, 132
     n = len(phases) or 1
-    smooth = lambda t: t * t * (3 - 2 * t)
-    # Ridge climbs from the valley on the left to the summit on the right, with gentle swells.
-    ridge = lambda t: 205 - 120 * smooth(t) + 9 * math.sin(t * math.tau * 2.2)
-    xs = lambda t: 40 + t * (W - 80)
-
-    def line(f, a, b, k=120):
-        return " ".join(f"{'M' if i == 0 else 'L'}{xs(a + (b - a) * i / k):.1f} {f(a + (b - a) * i / k):.1f}"
-                        for i in range(k + 1))
-
-    def hill(f, a=-.04, b=1.04):
-        return f"{line(f, a, b)} L{xs(b):.1f} {H} L{xs(a):.1f} {H} Z"
-
-    back = lambda t: 150 - 40 * math.sin(t * math.pi * 1.3 + .4)
-    mid = lambda t: 185 - 55 * smooth(t) + 22 * math.sin(t * math.tau * 1.1 + 1.2)
-    holes, labels, flag_t = [], [], None
-    for p_i, ph in enumerate(phases):
-        ms = ph.get("milestones", [])
-        tm = (p_i + .5) / n
-        labels.append(f'<text class="ph-label" x="{xs(tm):.1f}" y="{min(ridge(tm) + 34, H - 12):.1f}">{esc(ph["name"])}</text>')
-        for j, x in enumerate(ms):
-            t = (p_i + (j + .6) / (len(ms) + .2)) / n
-            cx, cy = xs(t), ridge(t)
-            if flag_t is None and x["status"] != "done":
-                flag_t = (t, cx, cy, x)
-            ball = f'<circle class="ball" cx="{cx + 2:.1f}" cy="{cy - 2:.1f}" r="3.4"/>' if x["status"] == "done" else ""
-            label = f"{ph['name']}: {x['title']} ({STATUS_LABEL[x['status']]})"
-            holes.append(
-                f'<g class="hole {x["status"]}" tabindex="0" role="img" aria-label="{esc(label)}"><title>{esc(label)}</title>'
-                f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="6.5" ry="3"/>{ball}</g>')
-    walked_to = flag_t[0] if flag_t else 1.0
-    flag = ""
-    if flag_t:
-        _, fx, fy, x = flag_t
-        flag = (f'<g class="pin" role="img" aria-label="{esc("Now: " + x["title"])}">'
-                f'<line class="pole" x1="{fx:.1f}" y1="{fy:.1f}" x2="{fx:.1f}" y2="{fy - 52:.1f}"/>'
-                f'<path class="flag" d="M{fx + 1:.1f} {fy - 52:.1f}l24 7.5-24 7.5z"/></g>')
+    band_h = (bottom - top) / n
+    slices = "".join(
+        f'<rect class="slice" data-phase="{esc(ph["id"])}" x="0" y="{bottom - (i + 1) * band_h:.1f}" '
+        f'width="226" height="{band_h:.1f}"/>' for i, ph in enumerate(phases))
+    names = "".join(
+        f'<li data-phase="{esc(ph["id"])}" tabindex="0"><span class="mn">{esc(ph["name"])}</span>'
+        f'<span class="mp">{pct(ph.get("milestones", []))}%</span></li>' for ph in reversed(phases))
     return f"""
-<div class="course-wrap">
-  <svg class="course" viewBox="0 45 {W} {H - 45}" role="group" aria-label="Roadmap as a climb: one hole per milestone">
-    <path class="hill back" d="{hill(back)}"/>
-    <path class="hill mid" d="{hill(mid)}"/>
-    <path class="hill front" d="{hill(ridge)}"/>
-    <path class="walked" d="{line(ridge, 0, walked_to, max(2, round(120 * walked_to)))}"/>
-    {''.join(labels)}{''.join(holes)}{flag}
+<div class="meter" data-meter>
+  <svg class="anvil" viewBox="0 0 226 140" role="img" aria-label="Forge is {overall}% forged">
+    <defs>
+      <clipPath id="anvil-clip"><path d="{ANVIL}"/></clipPath>
+      <linearGradient id="molten" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#e03131"/><stop offset=".6" stop-color="#ff7438"/><stop offset="1" stop-color="#f2b544"/></linearGradient>
+    </defs>
+    <g clip-path="url(#anvil-clip)">
+      <rect class="slot" x="0" y="0" width="226" height="140"/>
+      {slices}
+      <rect class="melt" x="0" y="{top}" width="226" height="{bottom - top}" style="--p:{overall / 100:.3f}"/>
+    </g>
+    <path class="outline" d="{ANVIL}"/>
   </svg>
-</div>
-<p class="course-key">One hole per milestone on the way up. A ball in the hole means done; the red flag is where I am now.</p>"""
+  <div class="meter-copy">
+    <p class="meter-num"><span class="num big">{overall}%</span> forged</p>
+    <ul class="meter-phases">{names}</ul>
+    <p class="hint">The anvil is forged from the base up, one phase at a time.</p>
+  </div>
+</div>"""
 
 
 def render_pods(phases: list[dict]) -> str:
@@ -502,7 +487,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
         ms = ph.get("milestones", [])
         state = "current" if n - 1 == cur_i else ("past" if n - 1 < cur_i else "future")
         phase_cards.append(f"""
-<article class="phase {state}" id="{esc(ph['id'])}">
+<article class="phase {state}" id="{esc(ph['id'])}" data-phase="{esc(ph['id'])}">
   <header><span class="step">{n}</span><h4>{esc(ph['name'])}</h4>
     <p class="meta"><span class="num">{pct(ms)}%</span>{' <span class="tag">now</span>' if ph is cur_p else ''}</p></header>
   <p class="focus">{esc(ph['focus'])}</p>
@@ -605,7 +590,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
   </div>
   {now_html}
   <h3 class="sub" id="roadmap">Roadmap</h3>
-  {render_course(phases)}
+  {render_meter(phases, cur_p, overall)}
   <div class="phases">{''.join(phase_cards)}</div>
   <h3 class="sub" id="stack">Target architecture</h3>
   <div class="stack">{stack_html}</div>

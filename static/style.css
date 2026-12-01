@@ -208,23 +208,25 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 }
 .tech:hover svg, .tech:focus-visible svg { transform: scale(1.18) rotate(-8deg); }
 
-/* course map: a calm climb, milestones as holes on the ridge, a red flag on the current one */
-.course-wrap { overflow-x: auto; margin: 0 0 1.5rem; border-radius: 16px; background: linear-gradient(to bottom, var(--panel), color-mix(in srgb, var(--pass) 5%, var(--panel))); }
-.course { display: block; min-width: 52rem; width: 100%; height: auto; font-family: var(--sans); }
-.course .hill.back { fill: color-mix(in srgb, var(--pass) 7%, var(--panel)); }
-.course .hill.mid { fill: color-mix(in srgb, var(--pass) 12%, var(--panel)); }
-.course .hill.front { fill: color-mix(in srgb, var(--pass) 20%, var(--panel)); }
-.course .walked { fill: none; stroke: var(--pass); stroke-width: 3; stroke-linecap: round; opacity: .75; }
-.course .hole ellipse { fill: var(--ink); opacity: .85; transition: fill .2s; }
-.course .hole.doing ellipse { fill: var(--run); }
-.course .ball { fill: #fff; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1; }
-.course .hole { outline: none; }
-.course .hole:hover ellipse, .course .hole:focus-visible ellipse { fill: var(--ember); opacity: 1; }
-.course .ph-label { font-size: 13px; font-weight: 650; fill: color-mix(in srgb, var(--ink) 70%, transparent); text-anchor: middle; }
-.course .pole { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
-.course .flag { fill: #e03131; transform-box: fill-box; transform-origin: 0 50%; animation: wave 2.4s ease-in-out infinite; }
-@keyframes wave { 0%, 100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(-6deg) scaleX(.92); } }
-.course-key { margin: -0.8rem 0 1.5rem; font-size: .84rem; color: var(--muted); }
+/* forge meter: molten metal rises inside the anvil to the overall progress */
+.meter { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 1.5rem 3rem; align-items: center; margin: 0 0 1.8rem; }
+.anvil { width: 100%; max-width: 22rem; height: auto; justify-self: center; overflow: visible; }
+.anvil .slot { fill: var(--track); }
+.anvil .slice { fill: var(--ember); opacity: 0; transition: opacity .3s; }
+.anvil .slice.on { opacity: .22; }
+.anvil .melt { fill: url(#molten); transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--p)); transition: transform 1.6s cubic-bezier(.2,.8,.2,1); }
+.anvil .outline { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.meter-num { margin: 0 0 .8rem; font-weight: 650; color: var(--muted); }
+.meter-num .num { color: var(--ink); margin-right: .3rem; }
+.meter-phases { list-style: none; margin: 0; padding: 0; }
+.meter-phases li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem .2rem; border-top: 1px solid var(--line); outline: none; transition: color .2s, padding .2s; }
+.meter-phases li:first-child { border-top: 0; }
+.meter-phases .mn { font-weight: 650; }
+.meter-phases .mp { font-variant-numeric: tabular-nums; color: var(--muted); }
+.meter-phases li.on { color: var(--ember); padding-left: .6rem; }
+.meter-phases li.on .mp { color: var(--ember); }
+.phase.on { border-color: var(--ember); }
+@media (max-width: 48rem) { .meter { grid-template-columns: 1fr; } }
 
 /* old vs new pipeline */
 .compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.6rem 2.5rem; }

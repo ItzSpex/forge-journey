@@ -212,4 +212,30 @@
     picks.forEach((b) => b.addEventListener("click", () => { changed = b.dataset.pick; update(); }));
     toggles.forEach((t) => t.addEventListener("change", update));
   }
+  // ---------------------------------------------------------------- forge meter
+  const meter = document.querySelector("[data-meter]");
+  if (meter) {
+    const melts = [...meter.querySelectorAll(".melt")];
+    if (!calm && "IntersectionObserver" in window) {
+      // Start empty; when the anvil scrolls into view, molten metal rises in each band, base first.
+      melts.forEach((m) => { m.style.transition = "none"; m.style.transform = "scaleY(0)"; });
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        melts.forEach((m, i) => setTimeout(() => { m.style.transition = ""; m.style.transform = ""; }, 120 + i * 260));
+      }, { threshold: .4 });
+      io.observe(meter);
+    }
+    const links = document.querySelectorAll("[data-phase]");
+    const light = (id) => {
+      meter.classList.toggle("focus", !!id);
+      links.forEach((el) => el.classList.toggle("on", el.dataset.phase === id));
+    };
+    links.forEach((el) => {
+      el.addEventListener("mouseenter", () => light(el.dataset.phase));
+      el.addEventListener("mouseleave", () => light(null));
+      el.addEventListener("focus", () => light(el.dataset.phase));
+      el.addEventListener("blur", () => light(null));
+    });
+  }
 })();
