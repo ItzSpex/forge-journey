@@ -70,7 +70,8 @@ class Render(unittest.TestCase):
     def test_current_week_and_phase(self):
         page = build.render(roadmap(), [], dt.date(2026, 12, 8))
         self.assertIn("This week", page)
-        self.assertIn('class="phase current"', page)
+        self.assertIn('class="tl-node current"', page)
+        self.assertIn("You are here", page)
 
     def test_current_phase_follows_progress(self):
         done = lambda *s: [{"title": str(i), "status": x} for i, x in enumerate(s)]
@@ -154,19 +155,20 @@ class CV(unittest.TestCase):
         self.assertIn('data-count="old">4<', html)
         self.assertIn('data-count="new">2<', html)
 
-    def test_learning_tiles(self):
-        html = build.render_learning([{"name": "AWS", "what": "EKS", "color": "#FF9900", "_path": "M0 0h1"}])
-        self.assertIn("--brand:#FF9900", html)
-        self.assertIn('<path d="M0 0h1"/>', html)
-        self.assertEqual(build.render_learning([]), "")
+    def test_timeline_panels(self):
+        phases = [{"id": "a", "name": "A", "focus": "f", "milestones": [{"title": "m1", "status": "done"}]},
+                  {"id": "b", "name": "B", "focus": "g", "milestones": [{"title": "m2", "status": "todo"}]}]
+        learning = [{"name": "AWS", "what": "w", "phase": "b", "color": "#FF9900", "_path": "M0 0h1"}]
+        html = build.render_timeline(phases, phases[1], learning)
+        self.assertIn('aria-selected="true" data-phase="b"', html)
+        self.assertIn('aria-selected="false" data-phase="a"', html)
+        panel_b = html.split('id="b"', 1)[1]
+        self.assertIn("--brand:#FF9900", panel_b)
+        self.assertIn('<path d="M0 0h1"/>', panel_b)
+        self.assertEqual(build.render_timeline([], None, []), "")
 
-    def test_learning_focus_follows_phase(self):
-        items = [{"name": "AWS", "what": "w", "phase": "a", "_path": ""},
-                 {"name": "K8s", "what": "w", "phase": "b", "_path": ""}]
-        html = build.render_learning(items, "a")
-        now, later = html.split("Next in the stack")
-        self.assertIn("AWS", now)
-        self.assertIn("K8s", later)
+    def test_anvil_level(self):
+        self.assertIn("--p:0.250", build.render_anvil(25))
 
     def test_bad_stage_status(self):
         with tempfile.TemporaryDirectory() as d:

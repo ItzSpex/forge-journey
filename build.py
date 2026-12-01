@@ -293,15 +293,18 @@ def render_pipeline(cv: dict, forge_line: str) -> str:
     <button type="button" class="btn ghost" data-rerun>Re-run</button>
   </div>
   <ol class="stages" style="--cols:{len(cols)}">{chips}</ol>
-  <pre class="term" tabindex="0" aria-label="Pipeline log. Focus it, type a command and press Enter"><code data-term>{term}</code></pre>
+  <div class="term-wrap">
+    <pre class="term" tabindex="0" aria-label="Pipeline log. Focus it, type a command and press Enter"><code data-term>{term}</code></pre>
+    <button type="button" class="type-hint" data-type-hint><kbd>⌨</kbd> Type to enter <kbd>⏎</kbd></button>
+  </div>
   <p class="cmds"><span class="cmds-l">Try a command:</span>{cmd_btns}</p>
   <script type="application/json" data-pipe-json>{json_script({"stages": data, "shell": shell})}</script>
 </section>"""
 
 
 def render_bench(b: dict) -> str:
-    """Build-time drop. The HTML shows the end state; site.js shrinks the bar from `before`
-    to `after` as the section scrolls through the viewport."""
+    """Build-time drop. The HTML shows the end state; site.js adds a switch that runs the build
+    with and without Bazel remote execution, animating the bar and clock between the two."""
     before, after = int(b["before"]), int(b["after"])
     saved = round(100 * (before - after) / before)
     return f"""
@@ -322,6 +325,11 @@ def render_bench(b: dict) -> str:
     </div>
     <div class="shrink-scale"><span>0</span><span class="was">Before: {fmt_minutes(before)}</span></div>
     <p class="saved" data-bench-saved>&minus;{saved}%</p>
+    <div class="bench-ctl" data-bench-ctl hidden>
+      <button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="sw-l" data-bench-switch><span class="knob"></span></button>
+      <span id="sw-l" class="sw-label">Bazel + remote execution</span>
+      <span class="sw-hint" data-bench-hint>Flip it and watch the build</span>
+    </div>
   </div>
 </section>"""
 
@@ -399,28 +407,70 @@ def icon_svg(path: str) -> str:
     return f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{esc(path)}"/></svg>'
 
 
-def render_learning(items: list[dict], focus_phase: str | None = None) -> str:
-    """The Forge stack: techs of the current phase as labelled tiles, the rest as small icons."""
-    if not items:
+def render_timeline(phases: list[dict], cur_p: dict | None, learning: list[dict]) -> str:
+    """Forge as an interactive timeline: one tab per phase (its progress as a segment of the rail),
+    and a panel per phase with the tech it puts to work and its milestones.
+    Without JS every panel shows; site.js turns the rail into tabs."""
+    if not phases:
         return ""
-    brand = lambda x: esc(x.get("color") or "var(--ink)")
-    now = [x for x in items if focus_phase and x.get("phase") == focus_phase]
-    later = [x for x in items if x not in now]
-    out = ""
-    if now:
+    n = len(phases)
+    cur_i = phases.index(cur_p) if cur_p else n
+    tabs, panels = [], []
+    for i, ph in enumerate(phases):
+        ms, pid = ph.get("milestones", []), esc(ph["id"])
+        state = "current" if i == cur_i else ("past" if i < cur_i else "future")
+        sel = str(i == min(cur_i, n - 1)).lower()
+        here = '<span class="tl-here">You are here</span>' if i == cur_i else ""
+        tabs.append(
+            f'<li><button type="button" role="tab" class="tl-node {state}" id="tab-{pid}" aria-controls="{pid}" '
+            f'aria-selected="{sel}" data-phase="{pid}" data-level="{(i + 1) / n:.3f}">'
+            f'<span class="tl-seg"><span style="width:{pct(ms)}%"></span></span>'
+            f'<span class="tl-dot" aria-hidden="true"></span>{here}'
+            f'<span class="tl-step">Phase {i + 1}</span><span class="tl-name">{esc(ph["name"])}</span>'
+            f'<span class="tl-pct num">{pct(ms)}%</span></button></li>')
+        techs = [x for x in learning if x.get("phase") == ph["id"]]
         tiles = "".join(
-            f'<li class="tech" style="--brand:{brand(x)}">{icon_svg(x.get("_path", ""))}'
-            f'<span><span class="tech-name">{esc(x["name"])}</span>'
-            f'<span class="tech-what">{esc(x["what"])}</span></span></li>'
-            for x in now)
-        out += f'<p class="learn-h">Focused on now</p><ul class="techs now">{tiles}</ul>'
-    if later:
-        icons = "".join(
-            f'<li class="tech-s" style="--brand:{brand(x)}" tabindex="0" title="{esc(x["name"])}: {esc(x["what"])}">'
-            f'{icon_svg(x.get("_path", ""))}<span class="sr">{esc(x["name"])}: {esc(x["what"])}</span></li>'
-            for x in later)
-        out += f'<p class="learn-h">{"Next in the stack" if now else "The stack"}</p><ul class="techs later">{icons}</ul>'
-    return f'\n      <div class="learn">{out}</div>'
+            f'<li class="tech" style="--brand:{esc(x.get("color") or "var(--ink)")}">{icon_svg(x.get("_path", ""))}'
+            f'<span><span class="tech-name">{esc(x["name"])}</span><span class="tech-what">{esc(x["what"])}</span></span></li>'
+            for x in techs)
+        tech_col = (f'<div><p class="learn-h">Tech it puts to work</p><ul class="techs">{tiles}</ul></div>'
+                    if tiles else "")
+        panels.append(f"""
+  <div class="tl-panel {state}" role="tabpanel" id="{pid}" aria-labelledby="tab-{pid}" data-phase="{pid}">
+    <div class="tl-panel-head"><h4>Phase {i + 1}: {esc(ph['name'])}</h4><span class="num">{pct(ms)}%</span></div>
+    <p class="focus">{esc(ph['focus'])}</p>
+    <div class="tl-cols">{tech_col}
+      <div><p class="learn-h">Milestones</p><ul class="items">{''.join(item_li(x) for x in ms)}</ul></div>
+    </div>
+  </div>""")
+    return f"""
+<div class="timeline" data-timeline style="--n:{n}">
+  <ol class="tl-rail" role="tablist" aria-label="Forge phases">{''.join(tabs)}</ol>
+  {''.join(panels)}
+</div>"""
+
+
+ANVIL = ("M30 10H112V24H98C90 26 84 32 84 42V52L100 64V72H34V64L50 52V42C50 32 42 26 30 24"
+         "C18 22 10 18 4 14C12 11 20 10 30 10Z")
+
+
+def render_anvil(overall: int) -> str:
+    """Flat 2D anvil in the site's ink and ember: heat rises from the base to the overall progress.
+    Hovering a timeline phase heats it to that phase's end (site.js sets --fill)."""
+    sparks = "".join(f'<circle class="spark" cx="{x}" cy="9" r="1.6" style="--d:{d}s;--x:{dx}px"/>'
+                     for x, d, dx in ((48, 0, -6), (64, .4, 5), (80, .9, -4), (96, .2, 7), (72, 1.3, 2)))
+    return f"""
+<svg class="anvil" viewBox="0 0 116 78" role="img" aria-label="Forge is {overall}% forged" data-anvil style="--p:{overall / 100:.3f}">
+  <defs>
+    <clipPath id="anvil-clip"><path d="{ANVIL}"/></clipPath>
+    <linearGradient id="anvil-heat" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#c9410b"/><stop offset=".6" stop-color="#ff7438"/><stop offset="1" stop-color="#ffc94a"/></linearGradient>
+  </defs>
+  <path class="a-body" d="{ANVIL}"/>
+  <g clip-path="url(#anvil-clip)"><rect class="a-heat" x="0" y="10" width="116" height="62" fill="url(#anvil-heat)"/></g>
+  <path class="a-line" d="{ANVIL}"/>
+  <path class="a-shine" d="M34 14H108"/>
+  <g class="sparks" aria-hidden="true">{sparks}</g>
+</svg>"""
 
 
 def social_links(cv: dict, cls: str = "social") -> str:
@@ -438,20 +488,6 @@ def current_phase(phases: list[dict]) -> dict | None:
         if any(x["status"] != "done" for x in ph.get("milestones", [])):
             return ph
     return None
-
-
-def render_pods(phases: list[dict]) -> str:
-    pods = []
-    for ph in phases:
-        for x in ph.get("milestones", []):
-            label = f"{ph['name']}: {x['title']} ({STATUS_LABEL[x['status']]})"
-            pods.append(f'<li class="pod {x["status"]}" title="{esc(label)}"><span class="sr">{esc(label)}</span></li>')
-    return f"""
-<div class="pods-wrap">
-  <ul class="pods" aria-label="Milestones as pods">{''.join(pods)}</ul>
-  <p class="pods-key"><span class="pod done" aria-hidden="true"></span>Done <span class="pod doing" aria-hidden="true"></span>In progress <span class="pod todo" aria-hidden="true"></span>Planned</p>
-  <p class="pods-key">Each square is one milestone.</p>
-</div>"""
 
 
 FONTS = ("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900"
@@ -562,22 +598,9 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
     else:
         now_html = ""
 
-    # -- roadmap: phases run in order, so they render as numbered stages
-    phase_cards = []
     cur_i = phases.index(cur_p) if cur_p else len(phases)
-    for n, ph in enumerate(phases, 1):
-        ms = ph.get("milestones", [])
-        state = "current" if n - 1 == cur_i else ("past" if n - 1 < cur_i else "future")
-        phase_cards.append(f"""
-<article class="phase {state}" id="{esc(ph['id'])}" data-phase="{esc(ph['id'])}">
-  <header><span class="step">{n}</span><h4>{esc(ph['name'])}</h4>
-    <p class="meta"><span class="num">{pct(ms)}%</span>{' <span class="tag">now</span>' if ph is cur_p else ''}</p></header>
-  <p class="focus">{esc(ph['focus'])}</p>
-  {bar(pct(ms), ph['name'] + ' progress')}
-  <ul class="items">{''.join(item_li(x) for x in ms)}</ul>
-</article>""")
 
-    log_html = "".join(render_log_entry(e, i == 0) for i, e in enumerate(entries)) \
+    log_html = "".join(render_log_entry(e, False) for e in entries) \
         or '<p class="muted">No entries yet.</p>'
 
     summary = " ".join(data.get("project", {}).get("summary", "").split())
@@ -633,17 +656,18 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
       <p>{repo}</p>
     </div>
     <div class="gauge">
-      <p class="gauge-now">{cur_line}</p>
-      <span class="num big">{overall}%</span>
-      <span class="muted">of the whole project: {done_n} of {len(all_ms)} milestones done</span>
-      {bar(overall, 'Overall progress')}
-      {render_pods(phases)}
+      {render_anvil(overall)}
+      <div class="gauge-copy">
+        <p class="gauge-now">{cur_line}</p>
+        <span class="num big">{overall}%</span>
+        <span class="muted">of the whole project: {done_n} of {len(all_ms)} milestones done</span>
+      </div>
     </div>
   </div>
-  {render_learning(data.get("learning", []), cur_p["id"] if cur_p else None)}
+  <h3 class="sub" id="roadmap">The road to Forge</h3>
+  <p class="muted tl-intro">Four phases, in order. Pick one to see what it builds and the tech it puts to work.</p>
+  {render_timeline(phases, cur_p, data.get("learning", []))}
   {now_html}
-  <h3 class="sub" id="roadmap">Roadmap</h3>
-  <div class="phases">{''.join(phase_cards)}</div>
 </section>
 <section id="log" class="log" aria-labelledby="log-h">
   <h2 id="log-h">Build log</h2>

@@ -26,6 +26,7 @@ name = "Foundations"
 focus = "AWS account, Terraform, remote state, VPC and EKS"
 milestones = [
   { title = "Claude Code workstation set up (plugins, token budget, hooks)", status = "done", log = "2026-11-30-workstation-setup" },
+  { title = "Progress site live: tested, built and deployed by GitHub Actions", status = "done", log = "2026-12-01-website-live" },
   { title = "Remote state in S3 with locking", status = "todo" },
   { title = "VPC module via Terraform", status = "todo" },
   { title = "EKS cluster via Terraform", status = "todo" },
