@@ -208,24 +208,22 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 }
 .tech:hover svg, .tech:focus-visible svg { transform: scale(1.18) rotate(-8deg); }
 
-/* course map: milestones as holes, a red flag on the current one */
-.course-wrap { overflow-x: auto; margin: 0 0 1.5rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
-.course { display: block; min-width: 56rem; width: 100%; height: auto; font-family: var(--sans); }
-.course .fairway { fill: none; stroke: color-mix(in srgb, var(--pass) 14%, var(--panel)); stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; }
-.course .trail { fill: none; stroke: var(--queued); stroke-width: 2; stroke-dasharray: 3 7; stroke-linecap: round; }
-.course .walked { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
-.course .hole ellipse { fill: var(--ink); }
-.course .hole .rim { fill: none; stroke: var(--queued); stroke-width: 1.5; }
-.course .hole.doing .rim { stroke: var(--run); stroke-width: 2.5; }
-.course .ball { fill: #fff; stroke: var(--muted); stroke-width: 1; }
-.course .hole { cursor: default; outline: none; }
-.course .hole:hover ellipse, .course .hole:focus-visible ellipse { fill: var(--ember); }
-.course .ph-label { font-size: 13px; font-weight: 750; fill: var(--ink); }
-.course .ph-num { font-size: 11px; font-weight: 700; fill: var(--muted); }
-.course .tee { stroke: var(--line); stroke-width: 1; }
-.course .pole { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
-.course .flag { fill: #e03131; transform-box: fill-box; transform-origin: 0 50%; animation: wave 1.8s ease-in-out infinite; }
-@keyframes wave { 0%, 100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(-7deg) scaleX(.9); } }
+/* course map: a calm climb, milestones as holes on the ridge, a red flag on the current one */
+.course-wrap { overflow-x: auto; margin: 0 0 1.5rem; border-radius: 16px; background: linear-gradient(to bottom, var(--panel), color-mix(in srgb, var(--pass) 5%, var(--panel))); }
+.course { display: block; min-width: 52rem; width: 100%; height: auto; font-family: var(--sans); }
+.course .hill.back { fill: color-mix(in srgb, var(--pass) 7%, var(--panel)); }
+.course .hill.mid { fill: color-mix(in srgb, var(--pass) 12%, var(--panel)); }
+.course .hill.front { fill: color-mix(in srgb, var(--pass) 20%, var(--panel)); }
+.course .walked { fill: none; stroke: var(--pass); stroke-width: 3; stroke-linecap: round; opacity: .75; }
+.course .hole ellipse { fill: var(--ink); opacity: .85; transition: fill .2s; }
+.course .hole.doing ellipse { fill: var(--run); }
+.course .ball { fill: #fff; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1; }
+.course .hole { outline: none; }
+.course .hole:hover ellipse, .course .hole:focus-visible ellipse { fill: var(--ember); opacity: 1; }
+.course .ph-label { font-size: 13px; font-weight: 650; fill: color-mix(in srgb, var(--ink) 70%, transparent); text-anchor: middle; }
+.course .pole { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.course .flag { fill: #e03131; transform-box: fill-box; transform-origin: 0 50%; animation: wave 2.4s ease-in-out infinite; }
+@keyframes wave { 0%, 100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(-6deg) scaleX(.92); } }
 .course-key { margin: -0.8rem 0 1.5rem; font-size: .84rem; color: var(--muted); }
 
 /* old vs new pipeline */

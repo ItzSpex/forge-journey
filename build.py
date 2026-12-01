@@ -403,50 +403,57 @@ def current_phase(phases: list[dict]) -> dict | None:
 
 
 def render_course(phases: list[dict]) -> str:
-    """Roadmap as a golf course: each milestone is a hole, a red flag marks the first one not done."""
+    """Roadmap as a climb: milestones are holes along a hill's ridge, a red flag marks the first one not done."""
     import math
-    W, H, PAD, TOP = 1100, 250, 50, 40
+    W, H = 1100, 260
     n = len(phases) or 1
-    ys = lambda t: TOP + 115 + 62 * math.sin(t * math.tau * 1.25 + .6)
-    xs = lambda t: PAD + t * (W - 2 * PAD)
-    pts = lambda a, b, k=160: " ".join(
-        f"{'M' if i == 0 else 'L'}{xs(a + (b - a) * i / k):.1f} {ys(a + (b - a) * i / k):.1f}" for i in range(k + 1))
+    smooth = lambda t: t * t * (3 - 2 * t)
+    # Ridge climbs from the valley on the left to the summit on the right, with gentle swells.
+    ridge = lambda t: 205 - 120 * smooth(t) + 9 * math.sin(t * math.tau * 2.2)
+    xs = lambda t: 40 + t * (W - 80)
+
+    def line(f, a, b, k=120):
+        return " ".join(f"{'M' if i == 0 else 'L'}{xs(a + (b - a) * i / k):.1f} {f(a + (b - a) * i / k):.1f}"
+                        for i in range(k + 1))
+
+    def hill(f, a=-.04, b=1.04):
+        return f"{line(f, a, b)} L{xs(b):.1f} {H} L{xs(a):.1f} {H} Z"
+
+    back = lambda t: 150 - 40 * math.sin(t * math.pi * 1.3 + .4)
+    mid = lambda t: 185 - 55 * smooth(t) + 22 * math.sin(t * math.tau * 1.1 + 1.2)
     holes, labels, flag_t = [], [], None
     for p_i, ph in enumerate(phases):
         ms = ph.get("milestones", [])
-        t0 = p_i / n
-        labels.append(
-            f'<line class="tee" x1="{xs(t0) + 4:.1f}" y1="{TOP - 6}" x2="{xs(t0) + 4:.1f}" y2="{H - 14}"/>'
-            f'<text class="ph-num" x="{xs(t0) + 10:.1f}" y="{TOP - 16}">{p_i + 1}</text>'
-            f'<text class="ph-label" x="{xs(t0) + 22:.1f}" y="{TOP - 16}">{esc(ph["name"])}</text>')
+        tm = (p_i + .5) / n
+        labels.append(f'<text class="ph-label" x="{xs(tm):.1f}" y="{min(ridge(tm) + 34, H - 12):.1f}">{esc(ph["name"])}</text>')
         for j, x in enumerate(ms):
             t = (p_i + (j + .6) / (len(ms) + .2)) / n
-            cx, cy = xs(t), ys(t)
+            cx, cy = xs(t), ridge(t)
             if flag_t is None and x["status"] != "done":
                 flag_t = (t, cx, cy, x)
-            ball = '<circle class="ball" cx="{:.1f}" cy="{:.1f}" r="3.6"/>'.format(cx + 2, cy - 1.5) if x["status"] == "done" else ""
+            ball = f'<circle class="ball" cx="{cx + 2:.1f}" cy="{cy - 2:.1f}" r="3.4"/>' if x["status"] == "done" else ""
             label = f"{ph['name']}: {x['title']} ({STATUS_LABEL[x['status']]})"
             holes.append(
                 f'<g class="hole {x["status"]}" tabindex="0" role="img" aria-label="{esc(label)}"><title>{esc(label)}</title>'
-                f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="8" ry="4"/>'
-                f'<ellipse class="rim" cx="{cx:.1f}" cy="{cy:.1f}" rx="11" ry="5.5"/>{ball}</g>')
+                f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="6.5" ry="3"/>{ball}</g>')
     walked_to = flag_t[0] if flag_t else 1.0
     flag = ""
     if flag_t:
         _, fx, fy, x = flag_t
-        flag = (f'<g class="pin" role="img" aria-label="{esc("Current: " + x["title"])}">'
-                f'<line class="pole" x1="{fx:.1f}" y1="{fy:.1f}" x2="{fx:.1f}" y2="{fy - 58:.1f}"/>'
-                f'<path class="flag" d="M{fx + 1.2:.1f} {fy - 58:.1f}l26 8-26 8z"/></g>')
+        flag = (f'<g class="pin" role="img" aria-label="{esc("Now: " + x["title"])}">'
+                f'<line class="pole" x1="{fx:.1f}" y1="{fy:.1f}" x2="{fx:.1f}" y2="{fy - 52:.1f}"/>'
+                f'<path class="flag" d="M{fx + 1:.1f} {fy - 52:.1f}l24 7.5-24 7.5z"/></g>')
     return f"""
 <div class="course-wrap">
-  <svg class="course" viewBox="0 0 {W} {H}" role="group" aria-label="Roadmap as a course: one hole per milestone">
-    <path class="fairway" d="{pts(0, 1)}"/>
-    <path class="trail" d="{pts(0, 1)}"/>
-    <path class="walked" d="{pts(0, walked_to, max(2, round(160 * walked_to)))}"/>
+  <svg class="course" viewBox="0 45 {W} {H - 45}" role="group" aria-label="Roadmap as a climb: one hole per milestone">
+    <path class="hill back" d="{hill(back)}"/>
+    <path class="hill mid" d="{hill(mid)}"/>
+    <path class="hill front" d="{hill(ridge)}"/>
+    <path class="walked" d="{line(ridge, 0, walked_to, max(2, round(120 * walked_to)))}"/>
     {''.join(labels)}{''.join(holes)}{flag}
   </svg>
 </div>
-<p class="course-key">One hole per milestone. A ball in the hole means done; the red flag is where I am now.</p>"""
+<p class="course-key">One hole per milestone on the way up. A ball in the hole means done; the red flag is where I am now.</p>"""
 
 
 def render_pods(phases: list[dict]) -> str:
