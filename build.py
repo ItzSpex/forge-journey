@@ -453,7 +453,7 @@ def render_timeline(phases: list[dict], cur_p: dict | None, learning: list[dict]
 
 
 def render_learned(items: list[dict]) -> str:
-    """Bottom-of-page wall of every tech the project teaches: icon tiles that take the brand
+    """Bottom-of-page wall of the project's tech stack: icon tiles that take the brand
     colour and reveal what it is used for on hover."""
     if not items:
         return ""
@@ -465,8 +465,8 @@ def render_learned(items: list[dict]) -> str:
         for x in items)
     return f"""
 <section id="learned" class="learned" aria-labelledby="learned-h">
-  <p class="kicker">Learned on Forge</p>
-  <h2 id="learned-h">The tech this project teaches me</h2>
+  <p class="kicker">Forge</p>
+  <h2 id="learned-h">Project tech stack</h2>
   <ul class="ltiles">{tiles}</ul>
 </section>"""
 
