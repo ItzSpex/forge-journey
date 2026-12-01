@@ -74,10 +74,54 @@
     };
 
     pipe.querySelector("[data-rerun]").addEventListener("click", () => {
+      typed = null;
       if (calm) { paintStatic(); return; }
-      play();
+      busy = true;
+      play().then(() => { busy = false; });
     });
-    if (calm) paintStatic(); else play();
+
+    // Easter egg: the log is a tiny shell. Focus it and type `help`.
+    const pre = term.parentElement;
+    let busy = !calm, typed = null;
+    const prompt = () => {
+      term.querySelector(".cursor")?.remove();
+      const line = document.createElement("span");
+      line.className = "c";
+      line.textContent = "$ ";
+      typed = document.createElement("span");
+      const cursor = document.createElement("span");
+      cursor.className = "cursor";
+      term.append(line, typed, cursor);
+      pre.scrollTop = pre.scrollHeight;
+    };
+    const crew = () => {
+      const img = new Image(96, 96);
+      img.src = "crew.png";
+      img.alt = "";
+      img.className = "crew";
+      term.append("  ", img, "\n");
+      addLine("  you found the crew. hi from the team.");
+    };
+    const runCmd = (cmd) => {
+      term.querySelector(".cursor")?.remove();
+      term.append("\n");
+      const c = cmd.trim();
+      if (c === "help") addLine("  commands: help, whoami, rerun, clear");
+      else if (c === "whoami") crew();
+      else if (c === "clear") term.textContent = "";
+      else if (c === "rerun") { busy = true; typed = null; play().then(() => { busy = false; }); return; }
+      else if (c) addLine(`  ${c.split(" ")[0]}: command not found. try help`);
+      prompt();
+    };
+    pre.addEventListener("keydown", (e) => {
+      if (busy || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!typed) prompt();
+      if (e.key === "Enter") { e.preventDefault(); runCmd(typed.textContent); }
+      else if (e.key === "Backspace") { e.preventDefault(); typed.textContent = typed.textContent.slice(0, -1); }
+      else if (e.key.length === 1 && typed.textContent.length < 40) { e.preventDefault(); typed.textContent += e.key; }
+    });
+
+    if (calm) paintStatic(); else play().then(() => { busy = false; });
   }
 
   // ---------------------------------------------------------------- build race
