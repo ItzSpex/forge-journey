@@ -428,7 +428,8 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
         state = "current" if m is cur_m else ("past" if m["end"] < today else "future")
         month_cards.append(f"""
 <article class="month {state}" id="{esc(m['id'])}">
-  <header><span class="step">{n}</span><h4>{esc(m['name'])}{' <span class="tag">now</span>' if m is cur_m else ''}</h4><span class="num">{pct(ms)}%</span></header>
+  <header><span class="step">{n}</span><h4>{esc(m['name'])}</h4>
+    <p class="meta"><span class="num">{pct(ms)}%</span>{' <span class="tag">now</span>' if m is cur_m else ''}</p></header>
   <p class="focus">{esc(m['focus'])}</p>
   {bar(pct(ms), m['name'] + ' progress')}
   <ul class="items">{''.join(item_li(x) for x in ms)}</ul>
