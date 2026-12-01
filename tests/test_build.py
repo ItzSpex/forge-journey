@@ -167,6 +167,12 @@ class CV(unittest.TestCase):
         self.assertIn('<path d="M0 0h1"/>', panel_b)
         self.assertEqual(build.render_timeline([], None, []), "")
 
+    def test_learned_tiles(self):
+        html = build.render_learned([{"name": "Herdr", "what": "w", "color": "", "_path": "M0 0h1"}])
+        self.assertIn("--brand:var(--ink)", html)
+        self.assertIn('<path d="M0 0h1"/>', html)
+        self.assertEqual(build.render_learned([]), "")
+
     def test_bad_stage_status(self):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "cv.toml"

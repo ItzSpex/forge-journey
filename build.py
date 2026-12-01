@@ -452,6 +452,25 @@ def render_timeline(phases: list[dict], cur_p: dict | None, learning: list[dict]
 </div>"""
 
 
+def render_learned(items: list[dict]) -> str:
+    """Bottom-of-page wall of every tech the project teaches: icon tiles that take the brand
+    colour and reveal what it is used for on hover."""
+    if not items:
+        return ""
+    tiles = "".join(
+        f'<li class="ltile" style="--brand:{esc(x.get("color") or "var(--ink)")}" tabindex="0">'
+        f'{icon_svg(x.get("_path", ""))}'
+        f'<span class="ltile-name">{esc(x["name"])}</span>'
+        f'<span class="ltile-what">{esc(x["what"])}</span></li>'
+        for x in items)
+    return f"""
+<section id="learned" class="learned" aria-labelledby="learned-h">
+  <p class="kicker">Learned on Forge</p>
+  <h2 id="learned-h">The tech this project teaches me</h2>
+  <ul class="ltiles">{tiles}</ul>
+</section>"""
+
+
 def social_links(cv: dict, cls: str = "social") -> str:
     """LinkedIn + GitHub as icon links (paths filled in by build())."""
     links = [("LinkedIn", cv["linkedin"], cv.get("_icon_linkedin", "")),
@@ -642,7 +661,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
     </div>
   </div>
   <h3 class="sub" id="roadmap">The road to Forge</h3>
-  <p class="tl-intro"><span class="tl-cue" aria-hidden="true">👆</span> Four phases, in order. <strong>Click a phase</strong> to see what it builds and the tech it puts to work.</p>
+  <p class="tl-intro">Four phases, in order. <strong>Click a phase</strong> to see what it builds and the tech it puts to work.</p>
   {render_timeline(phases, cur_p, data.get("learning", []))}
   {now_html}
 </section>
@@ -651,6 +670,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
   <p class="muted">What I did, what I learned, and the tech I used. Open an entry for the details.</p>
   {log_html}
 </section>
+{render_learned(data.get("learning", []))}
 </main>"""
     status = f'<a class="status" href="#forge"><span class="dot" aria-hidden="true"></span>Forge: {esc(forge_line)}</a>'
     return page_shell(title=title, description=description, brand=brand, nav_links=nav_links,

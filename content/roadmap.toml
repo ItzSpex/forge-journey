@@ -153,3 +153,17 @@ phase = "platform"
 icon = "modelcontextprotocol"
 color = ""
 what = "Read-only server for AI-assisted cluster triage"
+
+[[learning]]
+name = "Herdr"
+phase = "platform"
+icon = "herdr"        # no official logo: a split-pane terminal drawn for this site
+color = "#2BB673"
+what = "Multi-agent terminal workspace: agent state, git worktrees"
+
+[[learning]]
+name = "Agentic pipelines"
+phase = "foundations"
+icon = "claude"
+color = "#D97757"
+what = "Claude Code in the dev loop: hooks, guardrails, token budget"
