@@ -215,20 +215,29 @@
   // ---------------------------------------------------------------- forge meter
   const meter = document.querySelector("[data-meter]");
   if (meter) {
-    const melts = [...meter.querySelectorAll(".melt")];
+    const melt = meter.querySelector(".melt");
+    const forgingNow = meter.classList.contains("forging");
+    const levels = {};
+    meter.querySelectorAll(".meter-phases li").forEach((li) => {
+      levels[li.dataset.phase] = { level: li.dataset.level, last: li.dataset.last === "true" };
+    });
     if (!calm && "IntersectionObserver" in window) {
-      // Start empty; when the anvil scrolls into view, molten metal rises in each band, base first.
-      melts.forEach((m) => { m.style.transition = "none"; m.style.transform = "scaleY(0)"; });
+      // Start empty; pour the metal up to the real level when the anvil scrolls into view.
+      melt.style.transition = "none";
+      meter.style.setProperty("--fill", "0");
       const io = new IntersectionObserver((es) => {
         if (!es.some((e) => e.isIntersecting)) return;
         io.disconnect();
-        melts.forEach((m, i) => setTimeout(() => { m.style.transition = ""; m.style.transform = ""; }, 120 + i * 260));
+        requestAnimationFrame(() => { melt.style.transition = ""; meter.style.removeProperty("--fill"); });
       }, { threshold: .4 });
       io.observe(meter);
     }
     const links = document.querySelectorAll("[data-phase]");
     const light = (id) => {
-      meter.classList.toggle("focus", !!id);
+      const l = id && levels[id];
+      // Hovering a phase pours the metal to the end of that phase; the last phase starts the hammer.
+      if (l) meter.style.setProperty("--fill", l.level); else meter.style.removeProperty("--fill");
+      meter.classList.toggle("forging", forgingNow || !!(l && l.last));
       links.forEach((el) => el.classList.toggle("on", el.dataset.phase === id));
     };
     links.forEach((el) => {
