@@ -122,6 +122,16 @@
     });
 
     if (calm) paintStatic(); else play().then(() => { busy = false; });
+
+    // The faint team mark in the footer types `whoami` into the shell.
+    document.querySelector("[data-crew]")?.addEventListener("click", () => {
+      if (busy) return;
+      pre.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+      pre.focus({ preventScroll: true });
+      if (!typed) prompt();
+      typed.textContent = "whoami";
+      setTimeout(() => runCmd("whoami"), calm ? 0 : 500);
+    });
   }
 
   // ---------------------------------------------------------------- build race

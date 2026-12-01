@@ -538,7 +538,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
   {log_html}
 </section>
 </main>
-<footer>{built_txt}. Generated from plain TOML and Markdown by <code>build.py</code>. {repo}</footer>
+<footer><span>{built_txt}. Generated from plain TOML and Markdown by <code>build.py</code>. {repo}</span><button type="button" class="crew-mark" data-crew title="the crew"><img src="crew.png" width="22" height="22" alt="Team logo" loading="lazy"></button></footer>
 </div>
 </body>
 </html>
@@ -557,10 +557,18 @@ def build(out: Path, today: dt.date, content: Path = ROOT / "content") -> Path:
     out.mkdir(parents=True)
     if cv and cv.get("resume_pdf"):
         cv["resume_href"] = publish_resume(content / cv["resume_pdf"], out)
-    (out / "index.html").write_text(render(data, entries, today, cv), encoding="utf-8")
+    page = render(data, entries, today, cv)
     for f in (ROOT / "static").iterdir():
         if f.is_file():
             shutil.copy(f, out / f.name)
+    # Content-hashed CSS/JS names: browsers never mix a new page with a cached old stylesheet.
+    for name in ("style.css", "site.js"):
+        src = ROOT / "static" / name
+        digest = hashlib.sha256(src.read_bytes()).hexdigest()[:12]
+        hashed = f"{src.stem}.{digest}{src.suffix}"
+        shutil.copy(src, out / hashed)
+        page = page.replace(f'"{name}"', f'"{hashed}"')
+    (out / "index.html").write_text(page, encoding="utf-8")
     return out / "index.html"
 
 

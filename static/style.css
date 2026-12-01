@@ -278,7 +278,10 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .entry .prose { grid-column: 2; max-width: 68ch; }
 .prose h3 { font-size: 1.1rem; margin: 1.4rem 0 .4rem; }
 
-footer { margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+footer { margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem;  display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.crew-mark { flex: none; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.crew-mark img { display: block; border-radius: 50%; filter: grayscale(1); opacity: .35; transition: filter .3s, opacity .3s, transform .5s; }
+.crew-mark:hover img, .crew-mark:focus-visible img { filter: none; opacity: 1; transform: rotate(360deg); }
 
 @media (max-width: 60rem) {
   .hero, .bench, .forge-head { grid-template-columns: 1fr; }
