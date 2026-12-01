@@ -73,100 +73,115 @@
       term.append(cursor);
     };
 
-    pipe.querySelector("[data-rerun]").addEventListener("click", () => {
-      typed = null;
-      if (calm) { paintStatic(); return; }
-      busy = true;
-      play().then(() => { busy = false; });
-    });
-
-    // Easter egg: the log is a tiny shell. Focus it and type `help`.
+    // The log is a tiny shell: after the replay it waits at a prompt for the visitor.
     const pre = term.parentElement;
+    const sh = data.shell || {};
     let busy = !calm, typed = null;
     const prompt = () => {
       term.querySelector(".cursor")?.remove();
+      term.querySelector(".ghost")?.remove();
       const line = document.createElement("span");
       line.className = "c";
       line.textContent = "$ ";
       typed = document.createElement("span");
       const cursor = document.createElement("span");
       cursor.className = "cursor";
-      term.append(line, typed, cursor);
+      const ghost = document.createElement("span");
+      ghost.className = "ghost";
+      ghost.textContent = " type help and press Enter";
+      term.append(line, typed, cursor, ghost);
       pre.scrollTop = pre.scrollHeight;
+    };
+    const say = (...lines) => lines.forEach((l) => addLine(`  ${l}`));
+    const rerun = () => {
+      busy = true; typed = null;
+      const done = play(), id = run; // play() claims its run id synchronously
+      done.then(() => { if (id === run) { busy = false; prompt(); } });
     };
     const runCmd = (cmd) => {
       term.querySelector(".cursor")?.remove();
+      term.querySelector(".ghost")?.remove();
       term.append("\n");
-      const c = cmd.trim();
-      if (c === "help") addLine("  commands: help, whoami, rerun, clear");
-      else if (c === "whoami") addLine("  ofek");
+      const c = cmd.trim().toLowerCase();
+      if (c === "help") say("commands: help, whoami, resume, contact, rerun, clear");
+      else if (c === "whoami") say(`${sh.name}, ${sh.role}`, "this log is my career, run as a CI pipeline");
+      else if (c === "resume" && sh.resume) { say("opening resume..."); setTimeout(() => { location.href = sh.resume; }, 400); }
+      else if (c === "contact") say(`linkedin: ${sh.linkedin}`, `github:   ${sh.github}`);
       else if (c === "clear") term.textContent = "";
-      else if (c === "rerun") { busy = true; typed = null; play().then(() => { busy = false; }); return; }
-      else if (c) addLine(`  ${c.split(" ")[0]}: command not found. try help`);
+      else if (c === "rerun") { rerun(); return; }
+      else if (c) say(`${c.split(" ")[0]}: command not found. try help`);
       prompt();
     };
+    // Typing a command for the visitor makes the buttons visibly drive the same shell.
+    let typing = false;
+    const typeCmd = async (cmd) => {
+      if (typing) return;
+      typing = true; run++; busy = true;
+      if (!typed || !typed.isConnected) prompt();
+      term.querySelector(".ghost")?.remove();
+      typed.textContent = "";
+      for (const ch of cmd) { typed.textContent += ch; if (!calm) await sleep(45); }
+      busy = typing = false;
+      runCmd(cmd);
+    };
+    pipe.querySelectorAll("[data-cmd]").forEach((b) =>
+      b.addEventListener("click", () => typeCmd(b.dataset.cmd)));
     pre.addEventListener("keydown", (e) => {
       if (busy || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!typed) prompt();
+      if (!typed || !typed.isConnected) prompt();
+      term.querySelector(".ghost")?.remove();
       if (e.key === "Enter") { e.preventDefault(); runCmd(typed.textContent); }
       else if (e.key === "Backspace") { e.preventDefault(); typed.textContent = typed.textContent.slice(0, -1); }
       else if (e.key.length === 1 && typed.textContent.length < 40) { e.preventDefault(); typed.textContent += e.key; }
     });
 
-    if (calm) paintStatic(); else play().then(() => { busy = false; });
+    pipe.querySelector("[data-rerun]").addEventListener("click", () => {
+      typed = null;
+      if (calm) { paintStatic(); prompt(); return; }
+      rerun();
+    });
 
+    if (calm) { paintStatic(); prompt(); } else rerun();
   }
 
-  // ---------------------------------------------------------------- build race
+  // ---------------------------------------------------------------- build time, driven by scroll
   const bench = document.querySelector("[data-bench]");
-  if (bench) {
+  if (bench && !calm) {
     const before = +bench.dataset.before, after = +bench.dataset.after;
-    const SPEED = 30; // real minutes per second on screen
-    const lanes = {
-      before: { el: bench.querySelector(".lane.before"), total: before, max: 100 },
-      after: { el: bench.querySelector(".lane.after"), total: after, max: (100 * after) / before },
-    };
-    for (const [k, lane] of Object.entries(lanes)) {
-      lane.fill = lane.el.querySelector(".fill");
-      lane.clock = bench.querySelector(`[data-clock="${k}"]`);
-    }
+    const fill = bench.querySelector("[data-bench-fill]");
+    const clock = bench.querySelector("[data-bench-clock]");
+    const label = bench.querySelector("[data-bench-label]");
+    const saved = bench.querySelector("[data-bench-saved]");
     const fmt = (m) => {
       const h = Math.floor(m / 60), mm = String(Math.floor(m % 60)).padStart(2, "0");
       return h ? (mm === "00" ? `${h}h` : `${h}h ${mm}m`) : `${Math.floor(m)}m`;
     };
-    let raf = 0;
-
-    const draw = (minutes) => {
-      let running = false;
-      for (const lane of Object.values(lanes)) {
-        const t = Math.min(minutes, lane.total);
-        lane.fill.style.width = `${(t / lane.total) * lane.max}%`;
-        lane.clock.textContent = fmt(t);
-        const done = t >= lane.total;
-        if (done && !lane.el.classList.contains("finished") && lane === lanes.after) {
-          // The fast build finishes with the team's mark instead of a checkmark.
-          const img = new Image(26, 26);
-          img.src = "crew.png";
-          img.alt = "";
-          img.className = "crew-badge";
-          lane.clock.after(img);
-        }
-        if (!done) lane.el.querySelector(".crew-badge")?.remove();
-        lane.el.classList.toggle("finished", done);
-        running ||= t < lane.total;
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    let queued = false;
+    const draw = () => {
+      queued = false;
+      // 0 when the bar enters the lower part of the screen, 1 once it reaches the upper third.
+      const r = fill.getBoundingClientRect(), vh = window.innerHeight;
+      const t = Math.min(1, Math.max(0, (vh * .9 - r.top) / (vh * .55)));
+      const m = before - (before - after) * ease(t);
+      fill.style.width = `${(100 * m) / before}%`;
+      clock.textContent = fmt(m);
+      const done = t >= 1;
+      label.textContent = t <= 0 ? "Before: legacy build system" : done ? "After: Bazel + remote execution" : "Migrating to Bazel...";
+      bench.classList.toggle("finished", done);
+      saved.style.opacity = done ? "1" : "0";
+      if (done && !bench.querySelector(".crew-badge")) {
+        // The fast build finishes with the team's mark.
+        const img = new Image(28, 28);
+        img.src = "crew.png"; img.alt = ""; img.className = "crew-badge";
+        clock.before(img);
       }
-      return running;
+      if (!done) bench.querySelector(".crew-badge")?.remove();
     };
-
-    bench.querySelector("[data-race]").addEventListener("click", () => {
-      cancelAnimationFrame(raf);
-      if (calm) { draw(before); return; }
-      const t0 = performance.now();
-      const tick = (now) => {
-        if (draw(((now - t0) / 1000) * SPEED)) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    });
+    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    draw();
   }
   // ---------------------------------------------------------------- old vs new pipeline
   const cmp = document.querySelector("[data-compare]");
@@ -212,45 +227,12 @@
     picks.forEach((b) => b.addEventListener("click", () => { changed = b.dataset.pick; update(); }));
     toggles.forEach((t) => t.addEventListener("change", update));
   }
-  // ---------------------------------------------------------------- forge meter
-  const meter = document.querySelector("[data-meter]");
-  if (meter) {
-    const levels_ = [...meter.querySelectorAll(".level")];
-    // The mask shapes live in <defs>, which Chrome does not restyle when an inherited custom
-    // property changes on an ancestor, so the level is set on them directly as well.
-    const setFill = (v) => [meter, ...levels_].forEach((el) =>
-      v == null ? el.style.removeProperty("--fill") : el.style.setProperty("--fill", v));
-    const forgingNow = meter.classList.contains("forging");
-    const levels = {};
-    meter.querySelectorAll(".meter-phases li").forEach((li) => {
-      levels[li.dataset.phase] = { level: li.dataset.level, last: li.dataset.last === "true" };
-    });
-    if (!calm && "IntersectionObserver" in window) {
-      // Start empty; pour the metal up to the real level when the anvil scrolls into view.
-      levels_.forEach((l) => { l.style.transition = "none"; });
-      setFill("0");
-      const io = new IntersectionObserver((es) => {
-        if (!es.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        requestAnimationFrame(() => { levels_.forEach((l) => { l.style.transition = ""; }); light(hovered); });
-      }, { threshold: .4 });
-      io.observe(meter);
-    }
-    const links = document.querySelectorAll("[data-phase]");
-    let hovered = null;
-    const light = (id) => {
-      hovered = id;
-      const l = id && levels[id];
-      // Hovering a phase pours the metal to the end of that phase; the last phase lights the fire.
-      setFill(l ? l.level : null);
-      meter.classList.toggle("forging", forgingNow || !!(l && l.last));
-      links.forEach((el) => el.classList.toggle("on", el.dataset.phase === id));
-    };
-    links.forEach((el) => {
-      el.addEventListener("mouseenter", () => light(el.dataset.phase));
-      el.addEventListener("mouseleave", () => light(null));
-      el.addEventListener("focus", () => light(el.dataset.phase));
-      el.addEventListener("blur", () => light(null));
-    });
-  }
+  // ---------------------------------------------------------------- build log
+  // Entries are collapsed rows; a link to one (e.g. from a milestone) opens it.
+  const openHash = () => {
+    const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (el && el.tagName === "DETAILS") el.open = true;
+  };
+  addEventListener("hashchange", openHash);
+  openHash();
 })();

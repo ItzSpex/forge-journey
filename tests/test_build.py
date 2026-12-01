@@ -93,7 +93,12 @@ class EndToEnd(unittest.TestCase):
             index = build.build(Path(d) / "dist", dt.date(2026, 12, 8))
             html = index.read_text()
             self.assertIn("<h1>Ofek Korotkin</h1>", html)
-            self.assertRegex(html, r'href="pdf/resume\.[0-9a-f]{64}\.pdf"')
+            self.assertIn('href="resume.html"', html)
+            resume = (Path(d) / "dist" / "resume.html").read_text()
+            self.assertRegex(resume, r'href="pdf/resume\.[0-9a-f]{64}\.pdf" download=')
+            self.assertIn("Download PDF", resume)
+            self.assertIn("All rights reserved", html)
+            self.assertIn("contact-fab", html)
             self.assertIn('id="forge"', html)
             self.assertIn("data-pipeline", html)
             self.assertEqual(len(list((Path(d) / "dist" / "pdf").glob("resume.*.pdf"))), 1)
@@ -104,6 +109,16 @@ class EndToEnd(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(build.ContentError):
                 build.publish_resume(Path(d) / "nope.pdf", Path(d))
+
+    def test_log_tech_line(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "2026-12-01-x.md").write_text("# T\n\nTech: AWS, Terraform\n\nbody\n")
+            (e,) = build.load_log(Path(d))
+            self.assertEqual(e.tech, ("AWS", "Terraform"))
+            self.assertEqual(e.body_md, "body")
+            html = build.render_log_entry(e, True)
+            self.assertIn("<details", html)
+            self.assertIn("<span>Terraform</span>", html)
 
     def test_bad_log_name(self):
         with tempfile.TemporaryDirectory() as d:
@@ -144,6 +159,14 @@ class CV(unittest.TestCase):
         self.assertIn("--brand:#FF9900", html)
         self.assertIn('<path d="M0 0h1"/>', html)
         self.assertEqual(build.render_learning([]), "")
+
+    def test_learning_focus_follows_phase(self):
+        items = [{"name": "AWS", "what": "w", "phase": "a", "_path": ""},
+                 {"name": "K8s", "what": "w", "phase": "b", "_path": ""}]
+        html = build.render_learning(items, "a")
+        now, later = html.split("Next in the stack")
+        self.assertIn("AWS", now)
+        self.assertIn("K8s", later)
 
     def test_bad_stage_status(self):
         with tempfile.TemporaryDirectory() as d:

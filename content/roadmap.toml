@@ -16,30 +16,6 @@ and ArgoCD. The headline result will be a benchmark of a public Bazel repository
 farm, plus a cost-per-build dashboard.
 """
 
-[[stack]]
-area = "Network & cluster"
-items = ["Terraform modules: VPC (private subnets, single NAT)", "EKS + managed node groups", "Spot workers via Karpenter", "IRSA", "S3 remote state with native locking"]
-
-[[stack]]
-area = "Build farm"
-items = ["Buildbarn on EKS", "S3-backed build cache (CAS)", "Workers scale on queue depth", "Images built with Bazel + rules_oci → ECR"]
-
-[[stack]]
-area = "Delivery"
-items = ["GitHub Actions with OIDC (no static keys)", "terraform plan on every PR", "ArgoCD ApplicationSets: preview env per PR"]
-
-[[stack]]
-area = "Security"
-items = ["cosign image signing", "Kyverno policies", "External Secrets + AWS Secrets Manager", "Least-privilege IAM"]
-
-[[stack]]
-area = "Reliability"
-items = ["Prometheus, Grafana, Alertmanager", "Two SLOs with burn-rate alerts", "Load test", "Spot-interruption chaos drill + written postmortem"]
-
-[[stack]]
-area = "AI-assisted ops"
-items = ["Read-only MCP server over Prometheus and kubectl for alert triage and postmortem drafts", "Herdr: multi-agent terminal workspace (agent state, git worktrees)"]
-
 # ---------------------------------------------------------------- phases
 # Phases run in order and carry no dates. The current phase is the first one with a
 # milestone that is not done.
@@ -111,58 +87,68 @@ tasks = [
 
 # ---------------------------------------------------------------- learning
 # Technologies this project teaches. icon = file in content/icons/<icon>.path
-# (Simple Icons, CC0), color = brand colour shown on hover.
+# (Simple Icons, CC0), color = brand colour shown on hover,
+# phase = the phase that puts it to work (techs of the current phase show as "focused on now").
 
 [[learning]]
 name = "AWS"
+phase = "foundations"
 icon = "amazonwebservices"
 color = "#FF9900"
 what = "EKS, IAM, VPC, S3, ECR"
 
 [[learning]]
 name = "Terraform"
+phase = "foundations"
 icon = "terraform"
 color = "#844FBA"
 what = "Modules, remote state, plan on every PR"
 
 [[learning]]
 name = "Kubernetes"
+phase = "platform"
 icon = "kubernetes"
 color = "#326CE5"
 what = "EKS, Karpenter Spot autoscaling, IRSA"
 
 [[learning]]
 name = "Bazel"
+phase = "proof"
 icon = "bazel"
 color = "#43A047"
 what = "Remote execution on Buildbarn, rules_oci"
 
 [[learning]]
 name = "Argo CD"
+phase = "platform"
 icon = "argo"
 color = "#EF7B4D"
 what = "GitOps, a preview environment per PR"
 
 [[learning]]
 name = "GitHub Actions"
+phase = "delivery"
 icon = "githubactions"
 color = "#2088FF"
 what = "OIDC to AWS, no static keys"
 
 [[learning]]
 name = "Prometheus"
+phase = "platform"
 icon = "prometheus"
 color = "#E6522C"
 what = "SLOs and burn-rate alerts"
 
 [[learning]]
 name = "Grafana"
+phase = "platform"
 icon = "grafana"
 color = "#F46800"
 what = "Cost-per-build dashboard"
 
 [[learning]]
 name = "MCP"
+phase = "platform"
 icon = "modelcontextprotocol"
 color = ""
 what = "Read-only server for AI-assisted cluster triage"
