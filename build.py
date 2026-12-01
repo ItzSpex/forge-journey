@@ -405,7 +405,8 @@ def current_phase(phases: list[dict]) -> dict | None:
 def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
     """Forge logo as a progress meter: a cold steel anvil turns molten from the base up.
 
-    Two aligned paintings (static/anvil-cold.jpg, anvil-hot.jpg); the hot one is revealed through a
+    Two aligned paintings each for the anvil and the FORGE wordmark (static/*-cold.jpg, *-hot.jpg);
+    the hot one is revealed through a
     soft-edged mask that rises with progress. Phases stack bottom-up (base first, horn last).
     Hovering a phase heats the anvil to the end of that phase; in the last phase embers rise."""
     n = len(phases) or 1
@@ -425,19 +426,20 @@ def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
     return f"""
 <div class="meter{' forging' if forging else ''}" data-meter style="--p:{overall / 100:.3f}">
   <div class="forge-stage">
-    <svg class="anvil" viewBox="0 110 1024 1040" role="img" aria-label="Forge is {overall}% forged">
+    <svg class="anvil" viewBox="0 110 1024 1080" role="img" aria-label="Forge is {overall}% forged">
       <defs>
         <linearGradient id="edge" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <mask id="heat" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect class="level" x="0" y="160" width="1024" height="740" fill="url(#edge)"/></mask>
+        <mask id="heat-word" maskUnits="userSpaceOnUse" x="0" y="880" width="1024" height="320"><rect class="level" x="0" y="900" width="1024" height="270" fill="url(#edge)"/></mask>
         <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         <filter id="soft" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="22"/></filter>
-        <linearGradient id="word" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe8a3"/><stop offset=".5" stop-color="#ff9a3c"/><stop offset="1" stop-color="#e8590c"/></linearGradient>
       </defs>
       <ellipse class="ground" cx="560" cy="880" rx="400" ry="26" filter="url(#soft)"/>
       <image href="anvil-cold.jpg" x="0" y="0" width="1024" height="1024"/>
       <image class="hot" href="anvil-hot.jpg" x="0" y="0" width="1024" height="1024" mask="url(#heat)"/>
       <g class="fire" aria-hidden="true">{embers}</g>
-      <text class="word" x="512" y="1100" text-anchor="middle">FORGE</text>
+      <image href="forge-word-cold.jpg" x="62" y="880" width="900" height="300"/>
+      <image class="hot" href="forge-word-hot.jpg" x="62" y="880" width="900" height="300" mask="url(#heat-word)"/>
     </svg>
   </div>
   <div class="meter-copy">

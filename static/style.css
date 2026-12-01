@@ -214,7 +214,6 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .anvil { display: block; width: 100%; height: auto; overflow: visible; mix-blend-mode: lighten; }
 .anvil .ground { fill: #ff6a1a; opacity: calc(.05 + .35 * var(--fill, var(--p))); transition: opacity 1.2s; }
 .anvil .level { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--fill, var(--p))); transition: transform 1.3s cubic-bezier(.2,.8,.2,1); }
-.anvil .word { font: 900 150px var(--sans); font-variation-settings: "wdth" 125; letter-spacing: 6px; fill: url(#word); filter: url(#glow); opacity: calc(.16 + .84 * var(--fill, var(--p))); transition: opacity 1.2s; }
 .fire { opacity: 0; transition: opacity .5s; }
 .meter.forging .fire { opacity: 1; }
 .ember { fill: #ffd43b; opacity: 0; }
