@@ -1,8 +1,8 @@
 # Home page hero + widgets. The full resume is content/resume.pdf, linked as-is.
 
 name = "Ofek Korotkin"
-role = "Senior DevOps Engineer"
-pitch = "I build CI that is smarter and covers more: it rebuilds only what changed, tests more of the product, and cut our builds from 3 hours to 40 minutes."
+role = "Senior DevOps Engineer at Matzov (IDF)"
+pitch = "I modernize CI/CD for embedded networking teams: Bazel builds, YAML-driven Python pipelines, and containerized test environments."
 linkedin = "https://www.linkedin.com/in/ofek-korotkin"
 github = "https://github.com/ItzSpex"
 resume_pdf = "resume.pdf"   # file in content/, published as pdf/resume.<sha256>.pdf
@@ -11,7 +11,7 @@ resume_pdf = "resume.pdf"   # file in content/, published as pdf/resume.<sha256>
 # parallel = true runs the stage alongside the previous one; note = text for a running stage
 # (defaults to the live Forge status).
 [[stage]]
-name = "Magshimim"
+name = "Magshimim (national cyber program)"
 years = "2016–2020"
 status = "done"
 log = ["3-year national cyber program: C, C++, Python, networking", "graduated"]
@@ -20,10 +20,10 @@ log = ["3-year national cyber program: C, C++, Python, networking", "graduated"]
 name = "Biss Matzov (Validation)"
 years = "2021–2022"
 status = "done"
-log = ["Biss Matzov, validation track", "graduated, joined Matzov"]
+log = ["IDF Matzov training course, validation track", "graduated, joined Matzov"]
 
 [[stage]]
-name = "Test infra"
+name = "Embedded Test Infra"
 years = "2022–2024"
 status = "done"
 log = ["built the primary Python validation framework for embedded networking products",
@@ -34,14 +34,16 @@ log = ["built the primary Python validation framework for embedded networking pr
 name = "DevOps"
 years = "2024–Apr 2027"
 status = "running"
-note = "Senior DevOps Engineer at Matzov until Apr 2027"
-log = ["co-led migration to Bazel with remote execution: 3h → 40m",
-       "QEMU hardware emulators on OpenShift",
-       "lab allocation API over Quali CloudShell"]
+note = "Senior DevOps Engineer at Matzov (IDF)"
+log = ["co-led the migration to Bazel with remote execution: 3h to 40m",
+       "replaced fixed Jenkins jobs with a Python pipeline generator, configured at runtime via YAML",
+       "bazel-diff: CI builds and tests only what a commit changed",
+       "containerized QEMU hardware emulators on OpenShift: broader automated test coverage",
+       "lab allocation API: CI books physical or virtual test hardware automatically"]
 
 [[stage]]
 name = "Forge"
-years = "2026–2027"
+years = "Dec 2026–"
 status = "running"
 parallel = true
 log = ["Buildbarn on EKS, all Terraform", "building in public, see below"]
@@ -51,3 +53,26 @@ log = ["Buildbarn on EKS, all Terraform", "building in public, see below"]
 before = 180
 after = 40
 label = "Full build of the embedded networking codebase"
+
+# Old vs new pipeline widget. Illustrative components, not the real codebase.
+# A change to a component also affects every component that depends on it.
+[compare]
+stages = ["build", "test", "qemu"]
+default = "packet-engine"
+
+[[compare.component]]
+name = "packet-engine"
+deps = []
+
+[[compare.component]]
+name = "firmware"
+deps = ["packet-engine"]
+
+[[compare.component]]
+name = "mgmt-cli"
+deps = []
+
+[[compare.component]]
+name = "docs"
+deps = []
+stages = []   # docs have no build or test jobs

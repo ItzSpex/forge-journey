@@ -224,7 +224,7 @@ def bar(p: int, label: str) -> str:
 
 def fmt_minutes(m: int) -> str:
     h, mm = divmod(int(m), 60)
-    return f"{h}h {mm:02d}m" if h else f"{mm}m"
+    return (f"{h}h {mm:02d}m" if mm else f"{h}h") if h else f"{mm}m"
 
 
 def json_script(obj) -> str:
@@ -243,7 +243,7 @@ def forge_status(cur_w: dict | None, today: dt.date, overall: int) -> str:
     if cur_w["start"] <= today <= cur_w["end"]:
         return f"{week} in progress, {done}"
     if cur_w["start"] > today:
-        return f"{week} starts {fmt_date(cur_w['start'])}, {done}"
+        return f"{week} up next, {done}"
     return done
 
 
@@ -269,11 +269,11 @@ def render_pipeline(cv: dict, forge_line: str) -> str:
     # Static terminal = the finished run; JS replays it when motion is allowed.
     lines = ["$ forge-ci run career.yml"]
     for s, note in zip(stages, notes):
-        lines.append(f"▸ {s['name'].lower()} ({s['years']})" + ("  [parallel]" if s.get("parallel") else ""))
+        lines.append(f"▸ {s['name']} ({s['years']})" + ("  [parallel]" if s.get("parallel") else ""))
         lines += [f"  {x}" for x in s.get("log", [])]
         lines.append("  ✓ passed" if s["status"] == "done" else f"  ● running: {note}")
     term = "\n".join(esc(x) for x in lines)
-    data = [{"name": s["name"].lower(), "years": s["years"], "status": s["status"],
+    data = [{"name": s["name"], "years": s["years"], "status": s["status"],
              "parallel": bool(s.get("parallel")), "note": note, "log": s.get("log", [])}
             for s, note in zip(stages, notes)]
     running = sum(s["status"] == "running" for s in stages)
@@ -297,22 +297,88 @@ def render_bench(b: dict) -> str:
 <section class="bench" id="bench" aria-labelledby="bench-h" data-bench data-before="{before}" data-after="{after}">
   <div class="bench-copy">
     <h2 id="bench-h">{fmt_minutes(before)} to {fmt_minutes(after)}</h2>
-    <p>{esc(b.get('label', ''))}, before and after the Bazel migration with remote execution. That is {saved}% of every engineer's wait, gone.</p>
+    <p>{esc(b.get('label', ''))}, before and after the Bazel migration with remote execution: {saved}% less time waiting on every full build.</p>
     <button type="button" class="btn" data-race>Race the two builds</button>
     <p class="hint">One second here is 30 minutes of real build time.</p>
   </div>
   <div class="race">
     <div class="lane before">
-      <span class="lane-name">Internal build system</span>
+      <span class="lane-name">Before: legacy build system</span>
       <div class="track"><span class="fill" style="width:100%"></span></div>
       <span class="clock" data-clock="before">{fmt_minutes(before)}</span>
     </div>
     <div class="lane after">
-      <span class="lane-name">Bazel + remote execution</span>
+      <span class="lane-name">After: Bazel + remote execution</span>
       <div class="track"><span class="fill" style="width:{round(100 * after / before)}%"></span></div>
       <span class="clock" data-clock="after">{fmt_minutes(after)}</span>
     </div>
   </div>
+</section>"""
+
+
+def affected(components: list[dict], changed: str) -> list[str]:
+    """`changed` plus every component that depends on it, transitively (what bazel-diff reports)."""
+    hit, grew = {changed}, True
+    while grew:
+        grew = False
+        for c in components:
+            if c["name"] not in hit and hit & set(c.get("deps", [])):
+                hit.add(c["name"])
+                grew = True
+    return [c["name"] for c in components if c["name"] in hit]
+
+
+def render_compare(cmp: dict) -> str:
+    stages, comps = cmp["stages"], cmp["component"]
+    changed = cmp.get("default", comps[0]["name"])
+    hit = affected(comps, changed)
+    jobs = lambda c: c.get("stages", stages)
+
+    def grid(new: bool) -> str:
+        rows = []
+        for c in comps:
+            cells = "".join(
+                f'<span class="job {"run" if st in jobs(c) and (not new or c["name"] in hit) else "skip"}"'
+                f' data-c="{esc(c["name"])}" data-s="{esc(st)}">{esc(st)}</span>' for st in stages)
+            rows.append(f'<div class="jrow"><span class="jname">{esc(c["name"])}</span>{cells}</div>')
+        return "".join(rows)
+
+    old_n = sum(len(jobs(c)) for c in comps)
+    new_n = sum(len(jobs(c)) for c in comps if c["name"] in hit)
+    picks = "".join(
+        f'<button type="button" class="chip" aria-pressed="{str(c["name"] == changed).lower()}" data-pick="{esc(c["name"])}">{esc(c["name"])}/</button>'
+        for c in comps)
+    toggles = "".join(
+        f'<label class="tog"><input type="checkbox" checked data-stage="{esc(st)}"> {esc(st)}</label>' for st in stages)
+    yaml = (f"# pipeline.yml: read when the run starts\n"
+            f"changed: {changed}/\n"
+            f"targets: bazel-diff   # {', '.join(hit)}\n"
+            f"stages: [{', '.join(stages)}]")
+    data = {"stages": stages, "components": comps}
+    return f"""
+<section class="compare" id="pipelines" aria-labelledby="cmp-h" data-compare>
+  <div class="cmp-copy">
+    <h2 id="cmp-h">One commit, two pipelines</h2>
+    <p>The old pipeline was fixed: every stage ran for every component on every commit, and changing what ran meant editing the Jenkinsfile. The new one is generated by Python from YAML when the run starts, and bazel-diff picks only the targets a commit touched.</p>
+  </div>
+  <div class="cmp-controls">
+    <p class="ctl-label" id="pick-l">Change a component</p>
+    <div class="chips" role="group" aria-labelledby="pick-l">{picks}</div>
+    <p class="ctl-label" id="stage-l">Stages in pipeline.yml</p>
+    <div class="toggles" role="group" aria-labelledby="stage-l">{toggles}</div>
+    <pre class="yaml" aria-label="pipeline.yml"><code data-yaml>{esc(yaml)}</code></pre>
+  </div>
+  <div class="cmp-old">
+    <div class="cmp-head"><h3>Before: fixed Jenkins pipeline</h3><span class="count"><span data-count="old">{old_n}</span> jobs</span></div>
+    <div class="jgrid" data-grid="old">{grid(False)}</div>
+    <p class="hint">Ignores the change and the YAML: its stage list is hard-coded.</p>
+  </div>
+  <div class="cmp-new">
+    <div class="cmp-head"><h3>After: generated pipeline</h3><span class="count"><span data-count="new">{new_n}</span> jobs</span></div>
+    <div class="jgrid" data-grid="new">{grid(True)}</div>
+    <p class="hint">Runs only affected targets, with the stages the YAML asks for.</p>
+  </div>
+  <script type="application/json" data-compare-json>{json_script(data)}</script>
 </section>"""
 
 
@@ -325,7 +391,8 @@ def render_pods(months: list[dict]) -> str:
     return f"""
 <div class="pods-wrap">
   <ul class="pods" aria-label="Milestones as pods">{''.join(pods)}</ul>
-  <p class="pods-key"><span class="pod done" aria-hidden="true"></span>Done <span class="pod doing" aria-hidden="true"></span>In progress <span class="pod todo" aria-hidden="true"></span>Planned. Each square is one milestone, Dec to Mar.</p>
+  <p class="pods-key"><span class="pod done" aria-hidden="true"></span>Done <span class="pod doing" aria-hidden="true"></span>In progress <span class="pod todo" aria-hidden="true"></span>Planned</p>
+  <p class="pods-key">Each square is one milestone.</p>
 </div>"""
 
 
@@ -346,7 +413,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
         tasks = cur_w.get("tasks", [])
         now_html = f"""
 <section class="card now" aria-labelledby="now-h">
-  <div class="card-head"><h3 id="now-h"><span class="when">{when}, {fmt_date(cur_w['start'])} to {fmt_date(cur_w['end'])}</span>{esc(cur_w['title'])}</h3>
+  <div class="card-head"><h3 id="now-h"><span class="when">{when}</span>{esc(cur_w['title'])}</h3>
   <span class="num">{pct(tasks)}%</span></div>
   {bar(pct(tasks), 'Week progress')}
   <ul class="items">{''.join(item_li(t) for t in tasks)}</ul>
@@ -402,6 +469,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
   {render_pipeline(cv, forge_line)}
 </header>"""
         body_top = render_bench(cv["benchmark"]) if cv.get("benchmark") else ""
+        body_top += render_compare(cv["compare"]) if cv.get("compare") else ""
         nav_links = '<a href="#forge">Forge</a><a href="#log">Build log</a>' + (
             f'<a href="{esc(resume)}">Resume</a>' if resume else "")
         brand = esc(name)

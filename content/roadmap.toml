@@ -3,16 +3,16 @@
 
 [site]
 title = "Forge"
-tagline = "Building an elastic Bazel remote-execution farm on AWS EKS, in public, Dec 2026 – Mar 2027."
+tagline = "Building an elastic Bazel remote-execution farm on AWS EKS, in public."
 author = "Ofek"
 repo_url = "https://github.com/ItzSpex/forge-journey"
 contact_url = ""       # e.g. LinkedIn profile URL; leave empty to hide
 
 [project]
 summary = """
-Forge is a self-scaling build farm for Bazel: Buildbarn on EKS, S3-backed CAS, Spot workers that \
+Forge is a self-scaling build farm for Bazel: Buildbarn on EKS, an S3-backed build cache (CAS), Spot workers that \
 scale on queue depth, all provisioned with Terraform and delivered through GitHub Actions (OIDC) \
-and ArgoCD. The headline result is a benchmark of a public Bazel repository with and without the \
+and ArgoCD. The headline result will be a benchmark of a public Bazel repository with and without the \
 farm, plus a cost-per-build dashboard.
 """
 
@@ -22,7 +22,7 @@ items = ["Terraform modules: VPC (private subnets, single NAT)", "EKS + managed 
 
 [[stack]]
 area = "Build farm"
-items = ["Buildbarn on EKS", "S3-backed storage", "Workers scale on queue depth", "Images built with Bazel + rules_oci → ECR"]
+items = ["Buildbarn on EKS", "S3-backed build cache (CAS)", "Workers scale on queue depth", "Images built with Bazel + rules_oci → ECR"]
 
 [[stack]]
 area = "Delivery"
@@ -34,7 +34,7 @@ items = ["cosign image signing", "Kyverno policies", "External Secrets + AWS Sec
 
 [[stack]]
 area = "Reliability"
-items = ["Prometheus, Grafana, Alertmanager", "Two SLOs with burn-rate alerts", "Load test", "Spot-interruption chaos drill + postmortem"]
+items = ["Prometheus, Grafana, Alertmanager", "Two SLOs with burn-rate alerts", "Load test", "Spot-interruption chaos drill + written postmortem"]
 
 [[stack]]
 area = "AI-assisted ops"
@@ -53,7 +53,7 @@ milestones = [
   { title = "Remote state in S3 with locking", status = "todo" },
   { title = "VPC module via Terraform", status = "todo" },
   { title = "EKS cluster via Terraform", status = "todo" },
-  { title = "Billing alarms live", status = "todo" },
+  { title = "Budget alarms live", status = "todo" },
 ]
 
 [[month]]
@@ -78,11 +78,11 @@ end = 2027-02-28
 focus = "SRE, supply-chain security, cloud-native CI"
 milestones = [
   { title = "GitHub Actions with OIDC to AWS", status = "todo" },
-  { title = "terraform plan on PR", status = "todo" },
+  { title = "terraform plan on every PR", status = "todo" },
   { title = "Image scanning and cosign signing", status = "todo" },
   { title = "Two SLOs with burn-rate alerts", status = "todo" },
   { title = "Load test", status = "todo" },
-  { title = "Spot-interruption drill + written postmortem", status = "todo" },
+  { title = "Spot-interruption chaos drill + written postmortem", status = "todo" },
   { title = "This site moved to S3 + CloudFront, deployed by Terraform + OIDC", status = "todo" },
 ]
 

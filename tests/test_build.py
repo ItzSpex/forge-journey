@@ -114,8 +114,21 @@ class CV(unittest.TestCase):
     def test_render_with_cv(self):
         page = build.render(roadmap(), [], dt.date(2026, 12, 8), self.cv())
         self.assertIn("<h1>N</h1>", page)
-        self.assertIn("3h 00m", page)
+        self.assertIn("3h to 40m", page)
         self.assertNotIn("</script><b>", page)  # JSON + terminal are escaped
+
+    def test_affected_is_transitive(self):
+        comps = [{"name": "a", "deps": []}, {"name": "b", "deps": ["a"]},
+                 {"name": "c", "deps": ["b"]}, {"name": "d", "deps": []}]
+        self.assertEqual(build.affected(comps, "a"), ["a", "b", "c"])
+        self.assertEqual(build.affected(comps, "d"), ["d"])
+
+    def test_compare_counts(self):
+        cmp = {"stages": ["build", "test"], "default": "a",
+               "component": [{"name": "a", "deps": []}, {"name": "b", "deps": []}]}
+        html = build.render_compare(cmp)
+        self.assertIn('data-count="old">4<', html)
+        self.assertIn('data-count="new">2<', html)
 
     def test_bad_stage_status(self):
         with tempfile.TemporaryDirectory() as d:

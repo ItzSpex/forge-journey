@@ -121,4 +121,48 @@
       raf = requestAnimationFrame(tick);
     });
   }
+  // ---------------------------------------------------------------- old vs new pipeline
+  const cmp = document.querySelector("[data-compare]");
+  if (cmp) {
+    const { stages, components } = JSON.parse(cmp.querySelector("[data-compare-json]").textContent);
+    const yaml = cmp.querySelector("[data-yaml]");
+    const picks = [...cmp.querySelectorAll("[data-pick]")];
+    const toggles = [...cmp.querySelectorAll("[data-stage]")];
+    const jobsOf = (c) => c.stages ?? stages;
+    let changed = picks.find((b) => b.getAttribute("aria-pressed") === "true").dataset.pick;
+
+    const affected = (name) => {
+      const hit = new Set([name]);
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const c of components) {
+          if (!hit.has(c.name) && (c.deps || []).some((d) => hit.has(d))) { hit.add(c.name); grew = true; }
+        }
+      }
+      return components.map((c) => c.name).filter((n) => hit.has(n));
+    };
+
+    const update = () => {
+      const hit = affected(changed);
+      const on = toggles.filter((t) => t.checked).map((t) => t.dataset.stage);
+      let n = 0;
+      for (const cell of cmp.querySelectorAll('[data-grid="new"] .job')) {
+        const c = components.find((x) => x.name === cell.dataset.c);
+        const run = hit.includes(c.name) && on.includes(cell.dataset.s) && jobsOf(c).includes(cell.dataset.s);
+        cell.classList.toggle("run", run);
+        cell.classList.toggle("skip", !run);
+        if (run) { n++; if (!calm) { cell.classList.remove("pop"); void cell.offsetWidth; cell.classList.add("pop"); } }
+      }
+      cmp.querySelector('[data-count="new"]').textContent = n;
+      picks.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === changed)));
+      yaml.textContent =
+        "# pipeline.yml: read when the run starts\n" +
+        `changed: ${changed}/\n` +
+        `targets: bazel-diff   # ${hit.join(", ")}\n` +
+        `stages: [${on.join(", ")}]`;
+    };
+
+    picks.forEach((b) => b.addEventListener("click", () => { changed = b.dataset.pick; update(); }));
+    toggles.forEach((t) => t.addEventListener("change", update));
+  }
 })();
