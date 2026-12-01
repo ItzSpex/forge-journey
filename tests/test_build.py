@@ -167,9 +167,6 @@ class CV(unittest.TestCase):
         self.assertIn('<path d="M0 0h1"/>', panel_b)
         self.assertEqual(build.render_timeline([], None, []), "")
 
-    def test_anvil_level(self):
-        self.assertIn("--p:0.250", build.render_anvil(25))
-
     def test_bad_stage_status(self):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "cv.toml"

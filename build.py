@@ -423,11 +423,13 @@ def render_timeline(phases: list[dict], cur_p: dict | None, learning: list[dict]
         here = '<span class="tl-here">You are here</span>' if i == cur_i else ""
         tabs.append(
             f'<li><button type="button" role="tab" class="tl-node {state}" id="tab-{pid}" aria-controls="{pid}" '
-            f'aria-selected="{sel}" data-phase="{pid}" data-level="{(i + 1) / n:.3f}">'
+            f'aria-selected="{sel}" data-phase="{pid}">'
+            f'<span class="tl-top"><span class="tl-dot" aria-hidden="true"></span>'
+            f'<span class="tl-step">Phase {i + 1}</span>{here}</span>'
+            f'<span class="tl-name">{esc(ph["name"])}</span>'
             f'<span class="tl-seg"><span style="width:{pct(ms)}%"></span></span>'
-            f'<span class="tl-dot" aria-hidden="true"></span>{here}'
-            f'<span class="tl-step">Phase {i + 1}</span><span class="tl-name">{esc(ph["name"])}</span>'
-            f'<span class="tl-pct num">{pct(ms)}%</span></button></li>')
+            f'<span class="tl-foot"><span class="tl-pct num">{pct(ms)}%</span>'
+            f'<span class="tl-cta" aria-hidden="true"></span></span></button></li>')
         techs = [x for x in learning if x.get("phase") == ph["id"]]
         tiles = "".join(
             f'<li class="tech" style="--brand:{esc(x.get("color") or "var(--ink)")}">{icon_svg(x.get("_path", ""))}'
@@ -448,29 +450,6 @@ def render_timeline(phases: list[dict], cur_p: dict | None, learning: list[dict]
   <ol class="tl-rail" role="tablist" aria-label="Forge phases">{''.join(tabs)}</ol>
   {''.join(panels)}
 </div>"""
-
-
-ANVIL = ("M30 10H112V24H98C90 26 84 32 84 42V52L100 64V72H34V64L50 52V42C50 32 42 26 30 24"
-         "C18 22 10 18 4 14C12 11 20 10 30 10Z")
-
-
-def render_anvil(overall: int) -> str:
-    """Flat 2D anvil in the site's ink and ember: heat rises from the base to the overall progress.
-    Hovering a timeline phase heats it to that phase's end (site.js sets --fill)."""
-    sparks = "".join(f'<circle class="spark" cx="{x}" cy="9" r="1.6" style="--d:{d}s;--x:{dx}px"/>'
-                     for x, d, dx in ((48, 0, -6), (64, .4, 5), (80, .9, -4), (96, .2, 7), (72, 1.3, 2)))
-    return f"""
-<svg class="anvil" viewBox="0 0 116 78" role="img" aria-label="Forge is {overall}% forged" data-anvil style="--p:{overall / 100:.3f}">
-  <defs>
-    <clipPath id="anvil-clip"><path d="{ANVIL}"/></clipPath>
-    <linearGradient id="anvil-heat" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#c9410b"/><stop offset=".6" stop-color="#ff7438"/><stop offset="1" stop-color="#ffc94a"/></linearGradient>
-  </defs>
-  <path class="a-body" d="{ANVIL}"/>
-  <g clip-path="url(#anvil-clip)"><rect class="a-heat" x="0" y="10" width="116" height="62" fill="url(#anvil-heat)"/></g>
-  <path class="a-line" d="{ANVIL}"/>
-  <path class="a-shine" d="M34 14H108"/>
-  <g class="sparks" aria-hidden="true">{sparks}</g>
-</svg>"""
 
 
 def social_links(cv: dict, cls: str = "social") -> str:
@@ -656,16 +635,14 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
       <p>{repo}</p>
     </div>
     <div class="gauge">
-      {render_anvil(overall)}
-      <div class="gauge-copy">
-        <p class="gauge-now">{cur_line}</p>
-        <span class="num big">{overall}%</span>
-        <span class="muted">of the whole project: {done_n} of {len(all_ms)} milestones done</span>
-      </div>
+      <p class="gauge-now">{cur_line}</p>
+      <span class="num big">{overall}%</span>
+      <span class="muted">of the whole project: {done_n} of {len(all_ms)} milestones done</span>
+      {bar(overall, 'Overall progress')}
     </div>
   </div>
   <h3 class="sub" id="roadmap">The road to Forge</h3>
-  <p class="muted tl-intro">Four phases, in order. Pick one to see what it builds and the tech it puts to work.</p>
+  <p class="tl-intro"><span class="tl-cue" aria-hidden="true">👆</span> Four phases, in order. <strong>Click a phase</strong> to see what it builds and the tech it puts to work.</p>
   {render_timeline(phases, cur_p, data.get("learning", []))}
   {now_html}
 </section>

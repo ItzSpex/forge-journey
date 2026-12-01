@@ -279,23 +279,7 @@
     picks.forEach((b) => b.addEventListener("click", () => { changed = b.dataset.pick; update(); }));
     toggles.forEach((t) => t.addEventListener("change", update));
   }
-  // ---------------------------------------------------------------- Forge timeline + anvil
-  const anvil = document.querySelector("[data-anvil]");
-  const heat = (level) => {
-    if (!anvil) return;
-    if (level == null) anvil.style.removeProperty("--fill"); else anvil.style.setProperty("--fill", level);
-    anvil.classList.toggle("forging", +(level ?? anvil.style.getPropertyValue("--p")) >= 1);
-  };
-  if (anvil && !calm && "IntersectionObserver" in window) {
-    // Start cold; heat up to the real level when the anvil comes into view.
-    heat("0");
-    const io = new IntersectionObserver((es) => {
-      if (!es.some((e) => e.isIntersecting)) return;
-      io.disconnect();
-      setTimeout(() => heat(null), 150);
-    }, { threshold: .5 });
-    io.observe(anvil);
-  }
+  // ---------------------------------------------------------------- Forge timeline
   const tl = document.querySelector("[data-timeline]");
   if (tl) {
     const tabs = [...tl.querySelectorAll('[role="tab"]')];
@@ -316,11 +300,6 @@
         const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
         if (d) { e.preventDefault(); select(tabs[(i + d + tabs.length) % tabs.length], true); }
       });
-      // Hovering a phase heats the anvil to the end of that phase.
-      t.addEventListener("mouseenter", () => heat(t.dataset.level));
-      t.addEventListener("mouseleave", () => heat(null));
-      t.addEventListener("focus", () => heat(t.dataset.level));
-      t.addEventListener("blur", () => heat(null));
     });
   }
 
