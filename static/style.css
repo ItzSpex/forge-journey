@@ -217,11 +217,8 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .anvil .word { font: 900 150px var(--sans); font-variation-settings: "wdth" 125; letter-spacing: 6px; fill: url(#word); filter: url(#glow); opacity: calc(.16 + .84 * var(--fill, var(--p))); transition: opacity 1.2s; }
 .fire { opacity: 0; transition: opacity .5s; }
 .meter.forging .fire { opacity: 1; }
-.flame { fill: #ffb347; opacity: .5; transform-box: fill-box; transform-origin: 50% 100%; filter: url(#glow); }
 .ember { fill: #ffd43b; opacity: 0; }
-.meter.forging .flame { animation: flicker 1.4s ease-in-out var(--d) infinite alternate; }
-.meter.forging .ember { animation: rise 2.6s ease-out var(--d) infinite; }
-@keyframes flicker { from { transform: scaleY(.7) skewX(-6deg); opacity: .3; } to { transform: scaleY(1.15) skewX(6deg); opacity: .65; } }
+.meter.forging .meter.forging .ember { animation: rise 2.6s ease-out var(--d) infinite; }
 @keyframes rise { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -150px); } }
 .meter-num { margin: 0 0 .8rem; font-weight: 650; color: var(--muted); }
 .meter-num .num { color: var(--ink); margin-right: .3rem; }

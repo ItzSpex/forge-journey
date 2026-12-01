@@ -407,7 +407,7 @@ def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
 
     Two aligned paintings (static/anvil-cold.jpg, anvil-hot.jpg); the hot one is revealed through a
     soft-edged mask that rises with progress. Phases stack bottom-up (base first, horn last).
-    Hovering a phase heats the anvil to the end of that phase; in the last phase it burns."""
+    Hovering a phase heats the anvil to the end of that phase; in the last phase embers rise."""
     n = len(phases) or 1
     forging = bool(phases) and (cur_p is None or cur_p is phases[-1])
     names = "".join(
@@ -422,9 +422,6 @@ def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
         for x, y, r, d, dx in ((420, 290, 6, 0, -20), (520, 272, 5, .5, 26), (610, 258, 7, 1.1, -14),
                                (700, 244, 5, .3, 30), (790, 230, 6, .8, -24), (470, 282, 4, 1.4, 12),
                                (880, 214, 5, 1.7, -30), (650, 250, 5, 2, 18)))
-    flames = "".join(
-        f'<path class="flame" d="M{x} {y}c-24-40 8-64-8-104 32 24 48 56 24 104z" style="--d:{d}s"/>'
-        for x, y, d in ((450, 292, 0), (580, 268, .4), (710, 246, .8), (840, 222, .2)))
     return f"""
 <div class="meter{' forging' if forging else ''}" data-meter style="--p:{overall / 100:.3f}">
   <div class="forge-stage">
@@ -439,7 +436,7 @@ def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
       <ellipse class="ground" cx="560" cy="880" rx="400" ry="26" filter="url(#soft)"/>
       <image href="anvil-cold.jpg" x="0" y="0" width="1024" height="1024"/>
       <image class="hot" href="anvil-hot.jpg" x="0" y="0" width="1024" height="1024" mask="url(#heat)"/>
-      <g class="fire" aria-hidden="true">{flames}{embers}</g>
+      <g class="fire" aria-hidden="true">{embers}</g>
       <text class="word" x="512" y="1100" text-anchor="middle">FORGE</text>
     </svg>
   </div>
