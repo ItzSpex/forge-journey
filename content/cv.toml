@@ -1,7 +1,7 @@
 # Home page hero + widgets. The full resume is content/resume.pdf, linked as-is.
 
 name = "Ofek Korotkin"
-role = "Senior DevOps Engineer at Matzov (IDF)"
+role = "Senior DevOps Engineer"
 pitch = "I modernize CI/CD for embedded networking teams: Bazel builds, YAML-driven Python pipelines, and containerized test environments."
 linkedin = "https://www.linkedin.com/in/ofek-korotkin"
 github = "https://github.com/ItzSpex"
