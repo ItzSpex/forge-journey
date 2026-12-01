@@ -423,14 +423,10 @@ def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
         for x, y, r, d, dx in ((420, 290, 6, 0, -20), (520, 272, 5, .5, 26), (610, 258, 7, 1.1, -14),
                                (700, 244, 5, .3, 30), (790, 230, 6, .8, -24), (470, 282, 4, 1.4, 12),
                                (880, 214, 5, 1.7, -30), (650, 250, 5, 2, 18)))
-    # Flame wisps along the top face; like the embers they only show when the anvil is fully forged.
-    flames = "".join(
-        f'<path class="flame" d="M{x} {y}c-24-40 8-64-8-104 32 24 48 56 24 104z" style="--d:{d}s"/>'
-        for x, y, d in ((450, 292, 0), (580, 268, .4), (710, 246, .8), (840, 222, .2)))
     return f"""
 <div class="meter{' forging' if forging else ''}" data-meter style="--p:{overall / 100:.3f}">
   <div class="forge-stage">
-    <svg class="anvil" viewBox="0 110 1024 1080" role="img" aria-label="Forge is {overall}% forged">
+    <svg class="anvil" viewBox="0 -110 1024 1300" role="img" aria-label="Forge is {overall}% forged">
       <defs>
         <linearGradient id="edge" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
         <mask id="heat" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect class="level" x="0" y="160" width="1024" height="740" fill="url(#edge)"/></mask>
@@ -441,7 +437,7 @@ def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
       <ellipse class="ground" cx="560" cy="880" rx="400" ry="26" filter="url(#soft)"/>
       <image href="anvil-cold.jpg" x="0" y="0" width="1024" height="1024"/>
       <image class="hot" href="anvil-hot.jpg" x="0" y="0" width="1024" height="1024" mask="url(#heat)"/>
-      <g class="fire" aria-hidden="true">{flames}{embers}</g>
+      <g class="fire" aria-hidden="true"><image class="blaze" href="fire.jpg" x="420" y="-118" width="440" height="440"/>{embers}</g>
       <image href="forge-word-cold.jpg" x="62" y="880" width="900" height="300"/>
       <image class="hot" href="forge-word-hot.jpg" x="62" y="880" width="900" height="300" mask="url(#heat-word)"/>
     </svg>
