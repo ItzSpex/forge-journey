@@ -538,7 +538,7 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
   {log_html}
 </section>
 </main>
-<footer><span>{built_txt}. Generated from plain TOML and Markdown by <code>build.py</code>. {repo}</span><button type="button" class="crew-mark" data-crew title="the crew"><img src="crew.png" width="22" height="22" alt="Team logo" loading="lazy"></button></footer>
+<footer>{built_txt}. Generated from plain TOML and Markdown by <code>build.py</code>. {repo}</footer>
 </div>
 </body>
 </html>

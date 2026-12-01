@@ -94,20 +94,12 @@
       term.append(line, typed, cursor);
       pre.scrollTop = pre.scrollHeight;
     };
-    const crew = () => {
-      const img = new Image(96, 96);
-      img.src = "crew.png";
-      img.alt = "";
-      img.className = "crew";
-      term.append("  ", img, "\n");
-      addLine("  you found the crew. hi from the team.");
-    };
     const runCmd = (cmd) => {
       term.querySelector(".cursor")?.remove();
       term.append("\n");
       const c = cmd.trim();
       if (c === "help") addLine("  commands: help, whoami, rerun, clear");
-      else if (c === "whoami") crew();
+      else if (c === "whoami") addLine("  ofek");
       else if (c === "clear") term.textContent = "";
       else if (c === "rerun") { busy = true; typed = null; play().then(() => { busy = false; }); return; }
       else if (c) addLine(`  ${c.split(" ")[0]}: command not found. try help`);
@@ -123,15 +115,6 @@
 
     if (calm) paintStatic(); else play().then(() => { busy = false; });
 
-    // The faint team mark in the footer types `whoami` into the shell.
-    document.querySelector("[data-crew]")?.addEventListener("click", () => {
-      if (busy) return;
-      pre.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
-      pre.focus({ preventScroll: true });
-      if (!typed) prompt();
-      typed.textContent = "whoami";
-      setTimeout(() => runCmd("whoami"), calm ? 0 : 500);
-    });
   }
 
   // ---------------------------------------------------------------- build race
@@ -159,7 +142,17 @@
         const t = Math.min(minutes, lane.total);
         lane.fill.style.width = `${(t / lane.total) * lane.max}%`;
         lane.clock.textContent = fmt(t);
-        lane.el.classList.toggle("finished", t >= lane.total);
+        const done = t >= lane.total;
+        if (done && !lane.el.classList.contains("finished") && lane === lanes.after) {
+          // The fast build finishes with the team's mark instead of a checkmark.
+          const img = new Image(26, 26);
+          img.src = "crew.png";
+          img.alt = "";
+          img.className = "crew-badge";
+          lane.clock.after(img);
+        }
+        if (!done) lane.el.querySelector(".crew-badge")?.remove();
+        lane.el.classList.toggle("finished", done);
         running ||= t < lane.total;
       }
       return running;

@@ -162,7 +162,6 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .term .run { color: var(--term-run); }
 .term .cursor { display: inline-block; width: .55em; height: 1.05em; vertical-align: text-bottom; background: var(--term-ink); animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.term .crew { display: inline-block; vertical-align: middle; margin: .4rem 0; border-radius: 50%; animation: crew-in .8s cubic-bezier(.2,.8,.2,1.2); }
 @keyframes crew-in { from { transform: rotate(-200deg) scale(.2); opacity: 0; } }
 @media (max-width: 40rem) {
   .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -182,7 +181,10 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .fill { display: block; height: 100%; border-radius: var(--r-s); }
 .before .fill { background: var(--queued); }
 .after .fill { background: var(--ember); }
-.lane.finished .clock::after { content: " ✓"; color: var(--pass); }
+.lane.before.finished .clock::after { content: " ✓"; color: var(--pass); }
+.crew-badge { grid-row: 1; grid-column: 3; border-radius: 50%; animation: crew-in .8s cubic-bezier(.2,.8,.2,1.2); }
+.lane:has(.crew-badge) { grid-template-columns: 1fr auto auto; }
+.lane:has(.crew-badge) .track { grid-column: 1 / -1; }
 
 /* old vs new pipeline */
 .compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.6rem 2.5rem; }
@@ -278,10 +280,7 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .entry .prose { grid-column: 2; max-width: 68ch; }
 .prose h3 { font-size: 1.1rem; margin: 1.4rem 0 .4rem; }
 
-footer { margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem;  display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.crew-mark { flex: none; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
-.crew-mark img { display: block; border-radius: 50%; filter: grayscale(1); opacity: .35; transition: filter .3s, opacity .3s, transform .5s; }
-.crew-mark:hover img, .crew-mark:focus-visible img { filter: none; opacity: 1; transform: rotate(360deg); }
+footer { margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
 
 @media (max-width: 60rem) {
   .hero, .bench, .forge-head { grid-template-columns: 1fr; }
