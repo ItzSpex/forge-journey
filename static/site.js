@@ -132,7 +132,7 @@
     }
     const fmt = (m) => {
       const h = Math.floor(m / 60), mm = String(Math.floor(m % 60)).padStart(2, "0");
-      return h ? `${h}h ${mm}m` : `${Math.floor(m)}m`;
+      return h ? (mm === "00" ? `${h}h` : `${h}h ${mm}m`) : `${Math.floor(m)}m`;
     };
     let raf = 0;
 
