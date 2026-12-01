@@ -215,7 +215,7 @@
   // ---------------------------------------------------------------- forge meter
   const meter = document.querySelector("[data-meter]");
   if (meter) {
-    const melt = meter.querySelector(".melt");
+    const melt = meter.querySelector(".level");
     const forgingNow = meter.classList.contains("forging");
     const levels = {};
     meter.querySelectorAll(".meter-phases li").forEach((li) => {

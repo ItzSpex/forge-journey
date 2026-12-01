@@ -402,16 +402,28 @@ def current_phase(phases: list[dict]) -> dict | None:
     return None
 
 
-ANVIL = ("M60 20H220V60H172V92Q172 108 200 118V132H56V118Q84 108 84 92V60H70"
-         "Q30 58 6 26Q30 30 60 20Z")
+# Isometric anvil, one shape per visible face, drawn back to front: (name, path).
+ANVIL_FACES = [
+    ("top", "M160 250L190 234H360L330 250Z"),                                         # base, top
+    ("front", "M160 250H330V280H160Z"),                                               # base, front
+    ("side", "M330 250L360 234V264L330 280Z"),                                        # base, right
+    ("side", "M286 198L316 182C310 199 308 216 330 234L300 250C278 232 280 215 286 198Z"),  # waist, right
+    ("front", "M196 198H286C280 215 278 232 300 250H180C202 232 200 215 196 198Z"),  # waist, front
+    ("side", "M330 150L360 134V182L330 198Z"),                                        # face block, right
+    ("top", "M150 150L180 134H360L330 150Z"),                                         # face block, top
+    ("front", "M150 150H330V198H150Z"),                                               # face block, front
+    ("horntop", "M150 150L180 134C136 138 88 150 42 184C78 166 116 154 150 150Z"),   # horn, top
+    ("horn", "M150 150C116 154 78 166 42 184C76 192 116 196 150 198Z"),              # horn, front
+]
+CRACKS = ("M178 160l14 10-6 12 16 8M232 154l-6 14 12 9-4 14M286 160l10 12-8 10 12 12"
+          "M214 206l8 12-6 14 10 12M262 212l-8 12 8 10")
 
 
 def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
-    """Forge logo as a progress meter: molten metal rises inside a steel anvil to the overall progress.
+    """Forge logo as a progress meter: a cold steel anvil turns molten from the base up.
 
-    Phases stack bottom-up (base first, horn last). Hovering a phase pours the metal to the end of
-    that phase. In the last phase (or when everything is done) a hammer forges a blade on the anvil."""
-    top, bottom = 20, 132
+    Phases stack bottom-up (base first, horn last). Hovering a phase pours the heat to the end of
+    that phase. In the last phase (or when everything is done) the anvil is fully molten and burning."""
     n = len(phases) or 1
     forging = bool(phases) and (cur_p is None or cur_p is phases[-1])
     names = "".join(
@@ -419,45 +431,44 @@ def render_meter(phases: list[dict], cur_p: dict | None, overall: int) -> str:
         f'<span class="mn">{esc(ph["name"])}</span>'
         f'<span class="mp">{pct(ph.get("milestones", []))}%</span></li>'
         for i, ph in reversed(list(enumerate(phases))))
-    sparks = "".join(
-        f'<line class="spark" x1="125" y1="13" x2="{125 + dx * .35:.1f}" y2="{13 + dy * .35:.1f}" style="--dx:{dx}px;--dy:{dy}px"/>'
-        for dx, dy in ((-34, -22), (-22, -34), (-8, -40), (10, -38), (26, -30), (36, -16), (-40, -6), (42, -4)))
+    cold = "".join(f'<path class="c-{k}" d="{d}"/>' for k, d in ANVIL_FACES)
+    hot = "".join(f'<path class="h-{k}" d="{d}"/>' for k, d in ANVIL_FACES)
+    embers = "".join(
+        f'<circle class="ember" cx="{x}" cy="{y}" r="{r}" style="--d:{d}s;--x:{dx}px"/>'
+        for x, y, r, d, dx in ((196, 132, 1.8, 0, -6), (232, 128, 1.4, .5, 8), (268, 130, 2, 1.1, -4),
+                               (300, 126, 1.5, .3, 10), (340, 130, 1.8, .8, -8), (214, 126, 1.2, 1.4, 4),
+                               (318, 132, 1.3, 1.7, -10), (250, 124, 1.6, 2, 6)))
+    flames = "".join(
+        f'<path class="flame" d="M{x} 140c-6-10 2-16-2-26 8 6 12 14 6 26z" style="--d:{d}s"/>'
+        for x, d in ((206, 0), (244, .4), (284, .8), (322, .2)))
     return f"""
-<div class="meter{' forging' if forging else ''}" data-meter>
-  <svg class="anvil" viewBox="0 -78 300 226" role="img" aria-label="Forge is {overall}% forged">
-    <defs>
-      <clipPath id="anvil-clip"><path d="{ANVIL}"/></clipPath>
-      <linearGradient id="steel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6b7b8c"/><stop offset=".18" stop-color="#4a5868"/><stop offset="1" stop-color="#26313d"/></linearGradient>
-      <linearGradient id="steel-side" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
-      <linearGradient id="molten" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#c92a2a"/><stop offset=".55" stop-color="#ff7438"/><stop offset=".92" stop-color="#ffc046"/><stop offset="1" stop-color="#fff3bf"/></linearGradient>
-      <linearGradient id="hot-blade" x1="0" x2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".6" stop-color="#ff922b"/><stop offset="1" stop-color="#e03131"/></linearGradient>
-      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
-    </defs>
-    <ellipse class="ground" cx="128" cy="137" rx="96" ry="7" filter="url(#soft)"/>
-    <g clip-path="url(#anvil-clip)">
-      <rect x="0" y="0" width="226" height="140" fill="url(#steel)"/>
-      <rect class="melt" x="0" y="{top}" width="226" height="{bottom - top}" style="--p:{overall / 100:.3f}"/>
-      <rect x="0" y="0" width="226" height="140" fill="url(#steel-side)"/>
-      <rect class="face" x="0" y="{top}" width="226" height="5"/>
-    </g>
-    <path class="outline" d="{ANVIL}"/>
-    <g class="forge-scene" aria-hidden="true">
-      <path class="blade" d="M58 18L178 13.5L194 16L178 19.5Z" filter="url(#glow)"/>
-      <rect class="hilt" x="194" y="11" width="5" height="10" rx="1.5"/>
-      <rect class="grip" x="199" y="14" width="22" height="4" rx="2"/>
-      <g class="sparks">{sparks}</g>
-      <g class="hammer">
-        <line class="handle" x1="140" y1="2" x2="262" y2="2"/>
-        <rect class="head" x="106" y="-9" width="38" height="22" rx="3"/>
-        <rect class="head-face" x="106" y="10" width="38" height="3"/>
-      </g>
-    </g>
-  </svg>
+<div class="meter{' forging' if forging else ''}" data-meter style="--p:{overall / 100:.3f}">
+  <div class="forge-stage">
+    <svg class="anvil" viewBox="20 92 360 246" role="img" aria-label="Forge is {overall}% forged">
+      <defs>
+        <clipPath id="heat"><rect class="level" x="0" y="124" width="400" height="160"/></clipPath>
+        <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="soft" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
+        <linearGradient id="g-hf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffa64d"/><stop offset="1" stop-color="#e8590c"/></linearGradient>
+        <linearGradient id="g-ht" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#ffe3a8"/></linearGradient>
+        <linearGradient id="g-hs" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e8590c"/><stop offset="1" stop-color="#a8320a"/></linearGradient>
+        <linearGradient id="g-hh" x1="0" x2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff7a2e"/></linearGradient>
+        <linearGradient id="g-cf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#46536300"/><stop offset="0" stop-color="#465363"/><stop offset="1" stop-color="#2c3643"/></linearGradient>
+        <linearGradient id="g-ct" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#5d6c7d"/><stop offset="1" stop-color="#7d8b9a"/></linearGradient>
+        <linearGradient id="g-ch" x1="0" x2="1"><stop offset="0" stop-color="#5a6879"/><stop offset="1" stop-color="#36424f"/></linearGradient>
+        <linearGradient id="word" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe8a3"/><stop offset=".5" stop-color="#ff9a3c"/><stop offset="1" stop-color="#e8590c"/></linearGradient>
+      </defs>
+      <ellipse class="ground" cx="250" cy="284" rx="120" ry="8" filter="url(#soft)"/>
+      <g class="cold">{cold}</g>
+      <g class="hot" filter="url(#glow)"><g clip-path="url(#heat)">{hot}<path class="crack" d="{CRACKS}"/></g></g>
+      <g class="fire" aria-hidden="true">{flames}{embers}</g>
+      <text class="word" x="200" y="326" text-anchor="middle">FORGE</text>
+    </svg>
+  </div>
   <div class="meter-copy">
     <p class="meter-num"><span class="num big">{overall}%</span> forged</p>
     <ul class="meter-phases">{names}</ul>
-    <p class="hint">Forged from the base up, one phase at a time. Hover a phase to pour it.</p>
+    <p class="hint">Forged from the base up, one phase at a time. Hover a phase to heat it.</p>
   </div>
 </div>"""
 

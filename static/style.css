@@ -208,31 +208,26 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 }
 .tech:hover svg, .tech:focus-visible svg { transform: scale(1.18) rotate(-8deg); }
 
-/* forge meter: molten metal rises inside a steel anvil; in the last phase a hammer forges a blade */
+/* forge meter: a cold steel anvil turns molten from the base up; fully molten and burning in Proof */
 .meter { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 1.5rem 3rem; align-items: center; margin: 0 0 1.8rem; }
-.anvil { width: 100%; max-width: 27rem; height: auto; justify-self: center; overflow: visible; }
-.anvil .ground { fill: var(--ink); opacity: .22; }
-.anvil .melt { fill: url(#molten); transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--fill, var(--p))); transition: transform 1.2s cubic-bezier(.2,.8,.2,1); }
-.anvil .face { fill: #fff; opacity: .16; }
-.anvil .outline { fill: none; stroke: #1b2530; stroke-width: 2.5; stroke-linejoin: round; }
-.forge-scene { opacity: 0; transition: opacity .4s; pointer-events: none; }
-.meter.forging .forge-scene { opacity: 1; }
-.blade { fill: url(#hot-blade); }
-.hilt { fill: #8d99a6; }
-.grip { fill: #5c4a3a; }
-/* transform-origin is measured from the viewBox corner (0,-78): pivot (262,2) -> 262px 80px */
-.hammer { transform-box: view-box; transform-origin: 262px 80px; transform: rotate(30deg); }
-.hammer .handle { stroke: #7a5a3c; stroke-width: 6; stroke-linecap: round; }
-.hammer .head { fill: #3b4754; stroke: #1b2530; stroke-width: 2; }
-.hammer .head-face { fill: #9aa7b4; }
-.spark { stroke: #ffc046; stroke-width: 2; stroke-linecap: round; opacity: 0; }
-.meter.forging .hammer { animation: strike 1.15s cubic-bezier(.5,0,.75,0) infinite; }
-.meter.forging .spark { animation: spark 1.15s linear infinite; }
-.meter.forging .blade { animation: heat 1.15s ease-out infinite; }
-@keyframes strike { 0% { transform: rotate(30deg); } 55% { transform: rotate(38deg); } 72% { transform: rotate(0deg); } 80% { transform: rotate(5deg); } 100% { transform: rotate(30deg); } }
-@keyframes spark { 0%, 71% { opacity: 0; transform: translate(0, 0) scale(.3); } 72% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); } }
-@keyframes heat { 0%, 71% { filter: brightness(1); } 74% { filter: brightness(1.6); } 100% { filter: brightness(1); } }
-.spark { transform-box: fill-box; }
+.forge-stage { justify-self: center; width: 100%; max-width: 34rem; border-radius: 16px; padding: 1rem 1.2rem .4rem; background: radial-gradient(ellipse at 55% 60%, #2a1a12 0%, #120c0a 55%, #0a0807 100%); box-shadow: inset 0 0 0 1px #2a1d16; }
+.anvil { display: block; width: 100%; height: auto; overflow: visible; }
+.anvil .ground { fill: #ff6a1a; opacity: calc(.06 + .3 * var(--fill, var(--p))); transition: opacity 1.2s; }
+.anvil .cold path { stroke: #0d1218; stroke-width: 1.4; stroke-linejoin: round; }
+.c-top, .c-horntop { fill: url(#g-ct); } .c-front { fill: url(#g-cf); } .c-side { fill: #222b35; } .c-horn { fill: url(#g-ch); }
+.anvil .hot path { stroke: #ffd8a8; stroke-width: 1; stroke-linejoin: round; }
+.h-top, .h-horntop { fill: url(#g-ht); } .h-front { fill: url(#g-hf); } .h-side { fill: url(#g-hs); } .h-horn { fill: url(#g-hh); }
+.anvil .hot .crack { fill: none; stroke: #fff3bf; stroke-width: 1.6; stroke-linecap: round; opacity: .85; }
+.anvil .level { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--fill, var(--p))); transition: transform 1.3s cubic-bezier(.2,.8,.2,1); }
+.anvil .word { font: 900 46px var(--sans); font-variation-settings: "wdth" 125; letter-spacing: 2px; fill: url(#word); filter: url(#glow); opacity: calc(.18 + .82 * var(--fill, var(--p))); transition: opacity 1.2s; }
+.fire { opacity: 0; transition: opacity .5s; }
+.meter.forging .fire { opacity: 1; }
+.flame { fill: #ffb347; opacity: .55; transform-box: fill-box; transform-origin: 50% 100%; filter: url(#glow); }
+.ember { fill: #ffd43b; opacity: 0; }
+.meter.forging .flame { animation: flicker 1.4s ease-in-out var(--d) infinite alternate; }
+.meter.forging .ember { animation: rise 2.6s ease-out var(--d) infinite; }
+@keyframes flicker { from { transform: scaleY(.7) skewX(-6deg); opacity: .35; } to { transform: scaleY(1.15) skewX(6deg); opacity: .7; } }
+@keyframes rise { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -46px); } }
 .meter-num { margin: 0 0 .8rem; font-weight: 650; color: var(--muted); }
 .meter-num .num { color: var(--ink); margin-right: .3rem; }
 .meter-phases { list-style: none; margin: 0; padding: 0; }
