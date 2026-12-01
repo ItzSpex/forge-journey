@@ -38,7 +38,7 @@ items = ["Prometheus, Grafana, Alertmanager", "Two SLOs with burn-rate alerts", 
 
 [[stack]]
 area = "AI-assisted ops"
-items = ["Read-only MCP server over Prometheus and kubectl for alert triage and postmortem drafts"]
+items = ["Read-only MCP server over Prometheus and kubectl for alert triage and postmortem drafts", "Herdr: multi-agent terminal workspace (agent state, git worktrees)"]
 
 # ---------------------------------------------------------------- months
 
@@ -67,6 +67,7 @@ milestones = [
   { title = "ALB ingress + IRSA", status = "todo" },
   { title = "Prometheus + Grafana", status = "todo" },
   { title = "Read-only MCP server for cluster triage", status = "todo" },
+  { title = "Parallel agent workflow: Herdr panes + git worktrees", status = "todo" },
   { title = "HashiCorp Terraform Associate (004)", status = "todo" },
 ]
 
