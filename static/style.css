@@ -216,8 +216,11 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 .anvil .level { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--fill, var(--p))); transition: transform 1.3s cubic-bezier(.2,.8,.2,1); }
 .fire { opacity: 0; transition: opacity .5s; }
 .meter.forging .fire { opacity: 1; }
+.flame { fill: #ffb347; opacity: .5; transform-box: fill-box; transform-origin: 50% 100%; filter: url(#glow); }
 .ember { fill: #ffd43b; opacity: 0; }
+.meter.forging .flame { animation: flicker 1.4s ease-in-out var(--d) infinite alternate; }
 .meter.forging .meter.forging .ember { animation: rise 2.6s ease-out var(--d) infinite; }
+@keyframes flicker { from { transform: scaleY(.7) skewX(-6deg); opacity: .3; } to { transform: scaleY(1.15) skewX(6deg); opacity: .65; } }
 @keyframes rise { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -150px); } }
 .meter-num { margin: 0 0 .8rem; font-weight: 650; color: var(--muted); }
 .meter-num .num { color: var(--ink); margin-right: .3rem; }
