@@ -94,7 +94,8 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
   font-size: .93rem;
 }
 .topbar a { text-decoration: none; }
-.brand { font-weight: 800; font-variation-settings: "wdth" 120; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; font-weight: 800; font-variation-settings: "wdth" 120; }
+.brand img { display: block; border-radius: 6px; }
 .links { display: flex; gap: 1.1rem; }
 .status { margin-left: auto; display: inline-flex; align-items: center; gap: .5rem; color: var(--muted); }
 .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--run); flex: none; }

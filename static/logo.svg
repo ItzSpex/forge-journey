@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="OK">
+  <rect width="64" height="64" rx="14" fill="#172433"/>
+  <!-- O: wide, heavy, like Archivo at wdth 125 / wght 880 -->
+  <path fill="#e7ebef" fill-rule="evenodd"
+        d="M20 16c8.3 0 13 5.6 13 14s-4.7 14-13 14S7 38.4 7 30s4.7-14 13-14zm0 7.2c-3.3 0-5 2.6-5 6.8s1.7 6.8 5 6.8 5-2.6 5-6.8-1.7-6.8-5-6.8z"/>
+  <!-- K -->
+  <path fill="#e7ebef" d="M35.5 17h7.6v10.2L51 17h9l-10 12.2L60.5 43h-9.2l-6.8-9.6-1.4 1.7V43h-7.6z"/>
+  <!-- ember build bar: the one accent -->
+  <rect x="7" y="49" width="53.5" height="4" rx="2" fill="#2a3a4c"/>
+  <rect x="7" y="49" width="38" height="4" rx="2" fill="#ff7438"/>
+</svg>

@@ -498,13 +498,13 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23d9480f'/%3E%3Cpath d='M4 11h8M6 8h4' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <script src="site.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <nav class="topbar" aria-label="Sections">
-  <a class="brand" href="#top">{brand}</a>
+  <a class="brand" href="#top"><img src="logo.svg" width="26" height="26" alt="">{brand}</a>
   <span class="links">{nav_links}</span>
   <a class="status" href="#forge"><span class="dot" aria-hidden="true"></span>Forge: {esc(forge_line)}</a>
 </nav>
