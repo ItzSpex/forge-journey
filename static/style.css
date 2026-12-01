@@ -210,14 +210,14 @@ section { margin-top: clamp(4rem, 9vw, 7rem); }
 
 /* forge meter: a cold steel anvil turns molten from the base up; fully molten and burning in Proof */
 .meter { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 1.5rem 3rem; align-items: center; margin: 0 0 1.8rem; }
-.forge-stage { justify-self: center; width: 100%; max-width: 34rem; border-radius: 16px; padding: .6rem 1rem .2rem; background: radial-gradient(ellipse at 55% 55%, #24160f 0%, #0b0807 60%, #000 100%); box-shadow: inset 0 0 0 1px #2a1d16; }
-.anvil { display: block; width: 100%; height: auto; overflow: visible; mix-blend-mode: lighten; }
+.forge-stage { justify-self: center; width: 100%; max-width: 34rem; }
+.anvil { display: block; width: 100%; height: auto; overflow: visible; }
 .anvil .ground { fill: #ff6a1a; opacity: calc(.05 + .35 * var(--fill, var(--p))); transition: opacity 1.2s; }
-.anvil .level { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--fill, var(--p))); transition: transform 1.3s cubic-bezier(.2,.8,.2,1); }
+.anvil .hot { clip-path: inset(calc((var(--b) - var(--fill, var(--p)) * var(--s)) * 1%) 0 0 0); transition: clip-path 1.3s cubic-bezier(.2,.8,.2,1); }
 .fire { opacity: 0; transition: opacity .5s; }
 .meter.forging .fire { opacity: 1; }
 .ember { fill: #ffd43b; opacity: 0; }
-.blaze { mix-blend-mode: screen; transform-box: fill-box; transform-origin: 50% 85%; }
+.blaze { transform-box: fill-box; transform-origin: 50% 85%; }
 .meter.forging .blaze { animation: blaze 1.8s ease-in-out infinite alternate; }
 @keyframes blaze { from { transform: scale(.94, .9) skewX(-2deg); opacity: .85; } to { transform: scale(1.02, 1.06) skewX(2deg); opacity: 1; } }
 .meter.forging .meter.forging .meter.forging .ember { animation: rise 2.6s ease-out var(--d) infinite; }
