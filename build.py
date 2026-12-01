@@ -47,14 +47,12 @@ def load_roadmap(path: Path) -> dict:
 
 
 def validate(data: dict) -> None:
-    for key in ("site", "month"):
+    for key in ("site", "phase"):
         if key not in data:
             raise ContentError(f"roadmap: missing [{key}]")
     items = []
-    for m in data["month"]:
-        items += [(f"month {m.get('id')}", x) for x in m.get("milestones", [])]
-        if m["start"] > m["end"]:
-            raise ContentError(f"month {m.get('id')}: start after end")
+    for ph in data["phase"]:
+        items += [(f"phase {ph.get('id')}", x) for x in ph.get("milestones", [])]
     for w in data.get("week", []):
         items += [(f"week {w.get('id')}", x) for x in w.get("tasks", [])]
         if w["start"] > w["end"]:
@@ -111,8 +109,8 @@ def load_log(log_dir: Path) -> list[LogEntry]:
 
 def check_log_refs(data: dict, entries: list[LogEntry]) -> None:
     slugs = {e.slug for e in entries}
-    for m in data["month"]:
-        for x in m.get("milestones", []):
+    for ph in data["phase"]:
+        for x in ph.get("milestones", []):
             if x.get("log") and x["log"] not in slugs:
                 raise ContentError(f"milestone '{x['title']}' links to missing log '{x['log']}'")
 
@@ -396,11 +394,66 @@ def render_learning(items: list[dict]) -> str:
       <ul class="techs">{tiles}</ul>"""
 
 
-def render_pods(months: list[dict]) -> str:
+def current_phase(phases: list[dict]) -> dict | None:
+    """The first phase with a milestone that is not done; None when everything is done."""
+    for ph in phases:
+        if any(x["status"] != "done" for x in ph.get("milestones", [])):
+            return ph
+    return None
+
+
+def render_course(phases: list[dict]) -> str:
+    """Roadmap as a golf course: each milestone is a hole, a red flag marks the first one not done."""
+    import math
+    W, H, PAD, TOP = 1100, 250, 50, 40
+    n = len(phases) or 1
+    ys = lambda t: TOP + 115 + 62 * math.sin(t * math.tau * 1.25 + .6)
+    xs = lambda t: PAD + t * (W - 2 * PAD)
+    pts = lambda a, b, k=160: " ".join(
+        f"{'M' if i == 0 else 'L'}{xs(a + (b - a) * i / k):.1f} {ys(a + (b - a) * i / k):.1f}" for i in range(k + 1))
+    holes, labels, flag_t = [], [], None
+    for p_i, ph in enumerate(phases):
+        ms = ph.get("milestones", [])
+        t0 = p_i / n
+        labels.append(
+            f'<line class="tee" x1="{xs(t0) + 4:.1f}" y1="{TOP - 6}" x2="{xs(t0) + 4:.1f}" y2="{H - 14}"/>'
+            f'<text class="ph-num" x="{xs(t0) + 10:.1f}" y="{TOP - 16}">{p_i + 1}</text>'
+            f'<text class="ph-label" x="{xs(t0) + 22:.1f}" y="{TOP - 16}">{esc(ph["name"])}</text>')
+        for j, x in enumerate(ms):
+            t = (p_i + (j + .6) / (len(ms) + .2)) / n
+            cx, cy = xs(t), ys(t)
+            if flag_t is None and x["status"] != "done":
+                flag_t = (t, cx, cy, x)
+            ball = '<circle class="ball" cx="{:.1f}" cy="{:.1f}" r="3.6"/>'.format(cx + 2, cy - 1.5) if x["status"] == "done" else ""
+            label = f"{ph['name']}: {x['title']} ({STATUS_LABEL[x['status']]})"
+            holes.append(
+                f'<g class="hole {x["status"]}" tabindex="0" role="img" aria-label="{esc(label)}"><title>{esc(label)}</title>'
+                f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="8" ry="4"/>'
+                f'<ellipse class="rim" cx="{cx:.1f}" cy="{cy:.1f}" rx="11" ry="5.5"/>{ball}</g>')
+    walked_to = flag_t[0] if flag_t else 1.0
+    flag = ""
+    if flag_t:
+        _, fx, fy, x = flag_t
+        flag = (f'<g class="pin" role="img" aria-label="{esc("Current: " + x["title"])}">'
+                f'<line class="pole" x1="{fx:.1f}" y1="{fy:.1f}" x2="{fx:.1f}" y2="{fy - 58:.1f}"/>'
+                f'<path class="flag" d="M{fx + 1.2:.1f} {fy - 58:.1f}l26 8-26 8z"/></g>')
+    return f"""
+<div class="course-wrap">
+  <svg class="course" viewBox="0 0 {W} {H}" role="group" aria-label="Roadmap as a course: one hole per milestone">
+    <path class="fairway" d="{pts(0, 1)}"/>
+    <path class="trail" d="{pts(0, 1)}"/>
+    <path class="walked" d="{pts(0, walked_to, max(2, round(160 * walked_to)))}"/>
+    {''.join(labels)}{''.join(holes)}{flag}
+  </svg>
+</div>
+<p class="course-key">One hole per milestone. A ball in the hole means done; the red flag is where I am now.</p>"""
+
+
+def render_pods(phases: list[dict]) -> str:
     pods = []
-    for m in months:
-        for x in m.get("milestones", []):
-            label = f"{m['name']}: {x['title']} ({STATUS_LABEL[x['status']]})"
+    for ph in phases:
+        for x in ph.get("milestones", []):
+            label = f"{ph['name']}: {x['title']} ({STATUS_LABEL[x['status']]})"
             pods.append(f'<li class="pod {x["status"]}" title="{esc(label)}"><span class="sr">{esc(label)}</span></li>')
     return f"""
 <div class="pods-wrap">
@@ -411,11 +464,11 @@ def render_pods(months: list[dict]) -> str:
 
 
 def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None = None) -> str:
-    site, months, weeks = data["site"], data["month"], data.get("week", [])
-    all_ms = [x for m in months for x in m.get("milestones", [])]
+    site, phases, weeks = data["site"], data["phase"], data.get("week", [])
+    all_ms = [x for ph in phases for x in ph.get("milestones", [])]
     overall = pct(all_ms)
     done_n = sum(x["status"] == "done" for x in all_ms)
-    cur_m, cur_w = current(months, today), current(weeks, today)
+    cur_p, cur_w = current_phase(phases), current(weeks, today)
     if cur_w is None:  # next upcoming week, else the latest past one
         upcoming = [w for w in weeks if w["start"] > today]
         cur_w = min(upcoming, key=lambda w: w["start"]) if upcoming else (weeks[-1] if weeks else None)
@@ -435,17 +488,18 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
     else:
         now_html = ""
 
-    # -- roadmap: months run in order, so they render as numbered pipeline stages
-    month_cards = []
-    for n, m in enumerate(months, 1):
-        ms = m.get("milestones", [])
-        state = "current" if m is cur_m else ("past" if m["end"] < today else "future")
-        month_cards.append(f"""
-<article class="month {state}" id="{esc(m['id'])}">
-  <header><span class="step">{n}</span><h4>{esc(m['name'])}</h4>
-    <p class="meta"><span class="num">{pct(ms)}%</span>{' <span class="tag">now</span>' if m is cur_m else ''}</p></header>
-  <p class="focus">{esc(m['focus'])}</p>
-  {bar(pct(ms), m['name'] + ' progress')}
+    # -- roadmap: phases run in order, so they render as numbered stages
+    phase_cards = []
+    cur_i = phases.index(cur_p) if cur_p else len(phases)
+    for n, ph in enumerate(phases, 1):
+        ms = ph.get("milestones", [])
+        state = "current" if n - 1 == cur_i else ("past" if n - 1 < cur_i else "future")
+        phase_cards.append(f"""
+<article class="phase {state}" id="{esc(ph['id'])}">
+  <header><span class="step">{n}</span><h4>{esc(ph['name'])}</h4>
+    <p class="meta"><span class="num">{pct(ms)}%</span>{' <span class="tag">now</span>' if ph is cur_p else ''}</p></header>
+  <p class="focus">{esc(ph['focus'])}</p>
+  {bar(pct(ms), ph['name'] + ' progress')}
   <ul class="items">{''.join(item_li(x) for x in ms)}</ul>
 </article>""")
 
@@ -539,12 +593,13 @@ def render(data: dict, entries: list[LogEntry], today: dt.date, cv: dict | None 
       <span class="num big">{overall}%</span>
       <span class="muted">{done_n} of {len(all_ms)} milestones done</span>
       {bar(overall, 'Overall progress')}
-      {render_pods(months)}
+      {render_pods(phases)}
     </div>
   </div>
   {now_html}
   <h3 class="sub" id="roadmap">Roadmap</h3>
-  <div class="months">{''.join(month_cards)}</div>
+  {render_course(phases)}
+  <div class="phases">{''.join(phase_cards)}</div>
   <h3 class="sub" id="stack">Target architecture</h3>
   <div class="stack">{stack_html}</div>
 </section>

@@ -11,8 +11,7 @@ import build  # noqa: E402
 def roadmap(**over):
     data = {
         "site": {"title": "T", "tagline": "tag"},
-        "month": [{"id": "dec", "name": "Dec", "focus": "f",
-                   "start": dt.date(2026, 12, 1), "end": dt.date(2026, 12, 31),
+        "phase": [{"id": "p1", "name": "P1", "focus": "f",
                    "milestones": [{"title": "a", "status": "done"},
                                   {"title": "b", "status": "todo"}]}],
         "week": [{"id": "w1", "title": "W1", "start": dt.date(2026, 12, 7),
@@ -29,7 +28,7 @@ class Validate(unittest.TestCase):
 
     def test_bad_status(self):
         d = roadmap()
-        d["month"][0]["milestones"][0]["status"] = "finished"
+        d["phase"][0]["milestones"][0]["status"] = "finished"
         with self.assertRaises(build.ContentError):
             build.validate(d)
 
@@ -68,10 +67,20 @@ class Markdown(unittest.TestCase):
 
 
 class Render(unittest.TestCase):
-    def test_current_week_and_month(self):
+    def test_current_week_and_phase(self):
         page = build.render(roadmap(), [], dt.date(2026, 12, 8))
         self.assertIn("This week", page)
-        self.assertIn('class="month current"', page)
+        self.assertIn('class="phase current"', page)
+
+    def test_current_phase_follows_progress(self):
+        done = lambda *s: [{"title": str(i), "status": x} for i, x in enumerate(s)]
+        p1 = {"id": "a", "milestones": done("done", "done")}
+        p2 = {"id": "b", "milestones": done("done", "doing")}
+        p3 = {"id": "c", "milestones": done("todo")}
+        self.assertIs(build.current_phase([p1, p2, p3]), p2)
+        p2["milestones"][1]["status"] = "done"
+        p3["milestones"][0]["status"] = "done"
+        self.assertIsNone(build.current_phase([p1, p2, p3]))
 
     def test_upcoming_week(self):
         page = build.render(roadmap(), [], dt.date(2026, 11, 30))

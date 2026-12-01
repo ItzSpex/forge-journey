@@ -40,14 +40,14 @@ items = ["Prometheus, Grafana, Alertmanager", "Two SLOs with burn-rate alerts", 
 area = "AI-assisted ops"
 items = ["Read-only MCP server over Prometheus and kubectl for alert triage and postmortem drafts", "Herdr: multi-agent terminal workspace (agent state, git worktrees)"]
 
-# ---------------------------------------------------------------- months
+# ---------------------------------------------------------------- phases
+# Phases run in order and carry no dates. The current phase is the first one with a
+# milestone that is not done.
 
-[[month]]
-id = "dec"
-name = "December"
-start = 2026-12-01
-end = 2026-12-31
-focus = "AWS core, Terraform, AI-assisted workflow"
+[[phase]]
+id = "foundations"
+name = "Foundations"
+focus = "AWS account, Terraform, remote state, VPC and EKS"
 milestones = [
   { title = "Claude Code workstation set up (plugins, token budget, hooks)", status = "done", log = "2026-11-30-workstation-setup" },
   { title = "Remote state in S3 with locking", status = "todo" },
@@ -56,12 +56,10 @@ milestones = [
   { title = "Budget alarms live", status = "todo" },
 ]
 
-[[month]]
-id = "jan"
-name = "January"
-start = 2027-01-01
-end = 2027-01-31
-focus = "Kubernetes on EKS, GitOps, observability"
+[[phase]]
+id = "platform"
+name = "Platform"
+focus = "Kubernetes on EKS, GitOps, observability, agent workflow (MCP, Herdr)"
 milestones = [
   { title = "ArgoCD managing 2–3 apps", status = "todo" },
   { title = "ALB ingress + IRSA", status = "todo" },
@@ -71,12 +69,10 @@ milestones = [
   { title = "HashiCorp Terraform Associate (004)", status = "todo" },
 ]
 
-[[month]]
-id = "feb"
-name = "February"
-start = 2027-02-01
-end = 2027-02-28
-focus = "SRE, supply-chain security, cloud-native CI"
+[[phase]]
+id = "delivery"
+name = "Delivery and reliability"
+focus = "OIDC CI, supply-chain security, SLOs, load test, chaos drill"
 milestones = [
   { title = "GitHub Actions with OIDC to AWS", status = "todo" },
   { title = "terraform plan on every PR", status = "todo" },
@@ -87,12 +83,10 @@ milestones = [
   { title = "This site moved to S3 + CloudFront, deployed by Terraform + OIDC", status = "todo" },
 ]
 
-[[month]]
-id = "mar"
-name = "March"
-start = 2027-03-01
-end = 2027-03-31
-focus = "Benchmark, polish, write-ups"
+[[phase]]
+id = "proof"
+name = "Proof"
+focus = "Benchmark with and without the farm, cost-per-build dashboard, write-ups"
 milestones = [
   { title = "Benchmark: public Bazel repo with vs. without the farm", status = "todo" },
   { title = "Cost-per-build dashboard", status = "todo" },
