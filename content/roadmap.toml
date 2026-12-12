@@ -17,57 +17,71 @@ farm, plus a cost-per-build dashboard.
 """
 
 # ---------------------------------------------------------------- phases
-# Phases run in order and carry no dates. The current phase is the first one with a
-# milestone that is not done.
+# Phases run in order. Milestones carry no deadlines: work moves at its own pace.
+# months = rough display label only (optional); update it as the plan moves.
+# The current phase is the first one with a milestone that is not done.
 
 [[phase]]
 id = "foundations"
 name = "Foundations"
-focus = "AWS account, Terraform, remote state, VPC and EKS"
+months = "Dec"
+focus = "AWS account, Terraform, remote state, VPC and EKS; AWS Solutions Architect and Terraform Associate"
 milestones = [
   { title = "Claude Code workstation set up (plugins, token budget, hooks)", status = "done", log = "2026-11-30-workstation-setup" },
   { title = "Progress site live: tested, built and deployed by GitHub Actions", status = "done", log = "2026-12-01-website-live" },
+  { title = "Budget alarms live", status = "done" },
   { title = "Remote state in S3 with locking", status = "todo" },
   { title = "VPC module via Terraform", status = "todo" },
-  { title = "EKS cluster via Terraform", status = "todo" },
-  { title = "Budget alarms live", status = "todo" },
+  { title = "EKS cluster via Terraform: Karpenter on Spot, IRSA", status = "todo" },
+  { title = "This site moved to S3 + CloudFront + Route 53, deployed by Terraform + GitHub Actions OIDC", status = "todo" },
+  { title = "AWS Certified Solutions Architect – Associate", status = "todo" },
+  { title = "HashiCorp Terraform Associate (004)", status = "todo" },
 ]
 
 [[phase]]
 id = "platform"
 name = "Platform"
-focus = "Kubernetes on EKS, GitOps, observability, agent workflow (MCP, Herdr)"
+months = "Jan"
+focus = "Buildbarn on EKS and the benchmark, GitOps, Kubernetes depth, observability, agent workflow; CKA"
 milestones = [
-  { title = "ArgoCD managing 2–3 apps", status = "todo" },
-  { title = "ALB ingress + IRSA", status = "todo" },
+  { title = "Buildbarn on EKS via Helm, images in ECR", status = "todo" },
+  { title = "Benchmark: public Bazel repo with vs. without the farm", status = "todo" },
+  { title = "Cost-per-build dashboard", status = "todo" },
+  { title = "ArgoCD managing the farm", status = "todo" },
+  { title = "Gateway API ingress, NetworkPolicies and RBAC", status = "todo" },
   { title = "Prometheus + Grafana", status = "todo" },
   { title = "Read-only MCP server for cluster triage", status = "todo" },
   { title = "Parallel agent workflow: Herdr panes + git worktrees", status = "todo" },
-  { title = "HashiCorp Terraform Associate (004)", status = "todo" },
+  { title = "Certified Kubernetes Administrator (CKA)", status = "todo" },
 ]
 
 [[phase]]
 id = "delivery"
 name = "Delivery and reliability"
-focus = "OIDC CI, supply-chain security, SLOs, load test, chaos drill"
+months = "Feb"
+focus = "CI on every PR, supply-chain and runtime security, secrets, SLOs, load test; CKS"
 milestones = [
-  { title = "GitHub Actions with OIDC to AWS", status = "todo" },
-  { title = "terraform plan on every PR", status = "todo" },
-  { title = "Image scanning and cosign signing", status = "todo" },
+  { title = "terraform plan on every PR via GitHub Actions OIDC", status = "todo" },
+  { title = "Image scanning (Trivy), SBOM and cosign signing", status = "todo" },
+  { title = "Kyverno: signed images only, Pod Security Standards enforced", status = "todo" },
+  { title = "Falco runtime alerts + Kubernetes audit logs", status = "todo" },
+  { title = "Secrets Manager + External Secrets", status = "todo" },
   { title = "Two SLOs with burn-rate alerts", status = "todo" },
   { title = "Load test", status = "todo" },
-  { title = "Spot-interruption chaos drill + written postmortem", status = "todo" },
-  { title = "This site moved to S3 + CloudFront, deployed by Terraform + OIDC", status = "todo" },
+  { title = "Certified Kubernetes Security Specialist (CKS)", status = "todo" },
 ]
 
 [[phase]]
 id = "proof"
 name = "Proof"
-focus = "Benchmark with and without the farm, cost-per-build dashboard, write-ups"
+months = "Mar"
+focus = "Failure drills, AWS-native operations, write-ups; AWS DevOps Engineer Professional"
 milestones = [
-  { title = "Benchmark: public Bazel repo with vs. without the farm", status = "todo" },
-  { title = "Cost-per-build dashboard", status = "todo" },
+  { title = "Spot-interruption handling (Karpenter + EventBridge/SQS), chaos drill + written postmortem", status = "todo" },
+  { title = "EventBridge + CloudWatch auto-remediation for one failure mode", status = "todo" },
+  { title = "CloudTrail, AWS Config and Security Hub across the organization", status = "todo" },
   { title = "Architecture diagram + polished README", status = "todo" },
+  { title = "AWS Certified DevOps Engineer – Professional", status = "todo" },
 ]
 
 # ---------------------------------------------------------------- weeks
@@ -79,7 +93,7 @@ title = "Week 1 — AWS foundations & Terraform core"
 start = 2026-12-07
 end = 2026-12-11
 tasks = [
-  { day = "Mon", title = "AWS account hardening: root MFA, budget alarms, non-root admin; toolchain in WSL2", status = "todo" },
+  { day = "Mon", title = "AWS account hardening: root MFA, budget alarms, non-root admin; toolchain in WSL2", status = "done" },
   { day = "Tue", title = "Terraform core: init / plan / apply / destroy, variables, outputs, state", status = "todo" },
   { day = "Wed", title = "Bootstrap stack for remote state, migrate state, understand locking", status = "todo" },
   { day = "Thu", title = "Guardrails: deny rules for apply/destroy, post-edit fmt + tflint hook", status = "todo" },

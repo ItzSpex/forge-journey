@@ -155,6 +155,14 @@ class CV(unittest.TestCase):
         self.assertIn('data-count="old">4<', html)
         self.assertIn('data-count="new">2<', html)
 
+    def test_timeline_months_label(self):
+        phases = [{"id": "a", "name": "A", "focus": "f", "months": "Dec", "milestones": [{"title": "m1", "status": "todo"}]},
+                  {"id": "b", "name": "B", "focus": "g", "milestones": [{"title": "m2", "status": "todo"}]}]
+        html = build.render_timeline(phases, phases[0], [])
+        self.assertIn("Phase 1 · Dec</span>", html)
+        self.assertIn("Phase 1: A · Dec</h4>", html)
+        self.assertIn("Phase 2</span>", html)
+
     def test_timeline_panels(self):
         phases = [{"id": "a", "name": "A", "focus": "f", "milestones": [{"title": "m1", "status": "done"}]},
                   {"id": "b", "name": "B", "focus": "g", "milestones": [{"title": "m2", "status": "todo"}]}]
