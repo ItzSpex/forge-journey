@@ -421,11 +421,12 @@ def render_timeline(phases: list[dict], cur_p: dict | None, learning: list[dict]
         state = "current" if i == cur_i else ("past" if i < cur_i else "future")
         sel = str(i == min(cur_i, n - 1)).lower()
         here = '<span class="tl-here">You are here</span>' if i == cur_i else ""
+        when = f" · {esc(ph['months'])}" if ph.get("months") else ""
         tabs.append(
             f'<li><button type="button" role="tab" class="tl-node {state}" id="tab-{pid}" aria-controls="{pid}" '
             f'aria-selected="{sel}" data-phase="{pid}">'
             f'<span class="tl-top"><span class="tl-dot" aria-hidden="true"></span>'
-            f'<span class="tl-step">Phase {i + 1}</span>{here}</span>'
+            f'<span class="tl-step">Phase {i + 1}{when}</span>{here}</span>'
             f'<span class="tl-name">{esc(ph["name"])}</span>'
             f'<span class="tl-seg"><span style="width:{pct(ms)}%"></span></span>'
             f'<span class="tl-foot"><span class="tl-pct num">{pct(ms)}%</span>'
@@ -439,7 +440,7 @@ def render_timeline(phases: list[dict], cur_p: dict | None, learning: list[dict]
                     if tiles else "")
         panels.append(f"""
   <div class="tl-panel {state}" role="tabpanel" id="{pid}" aria-labelledby="tab-{pid}" data-phase="{pid}">
-    <div class="tl-panel-head"><h4>Phase {i + 1}: {esc(ph['name'])}</h4><span class="num">{pct(ms)}%</span></div>
+    <div class="tl-panel-head"><h4>Phase {i + 1}: {esc(ph['name'])}{when}</h4><span class="num">{pct(ms)}%</span></div>
     <p class="focus">{esc(ph['focus'])}</p>
     <div class="tl-cols">{tech_col}
       <div><p class="learn-h">Milestones</p><ul class="items">{''.join(item_li(x) for x in ms)}</ul></div>
