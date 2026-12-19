@@ -295,7 +295,7 @@ def render_pipeline(cv: dict, forge_line: str) -> str:
   <ol class="stages" style="--cols:{len(cols)}">{chips}</ol>
   <div class="term-wrap">
     <pre class="term" tabindex="0" aria-label="Pipeline log. Focus it, type a command and press Enter"><code data-term>{term}</code></pre>
-    <button type="button" class="type-hint" data-type-hint><kbd>⌨</kbd> Type to enter <kbd>⏎</kbd></button>
+    <button type="button" class="type-hint" data-type-hint>Type a command</button>
   </div>
   <p class="cmds"><span class="cmds-l">Try a command:</span>{cmd_btns}</p>
   <script type="application/json" data-pipe-json>{json_script({"stages": data, "shell": shell})}</script>
@@ -687,7 +687,6 @@ def render_resume(cv: dict, site: dict, today: dt.date) -> str:
 <main id="main" class="resume-page">
   <header class="resume-head">
     <div>
-      <p class="kicker">Resume</p>
       <h1>{esc(cv['name'])}</h1>
       <p class="role">{esc(cv['role'])}</p>
     </div>
